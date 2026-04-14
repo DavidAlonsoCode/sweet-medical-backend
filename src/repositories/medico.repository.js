@@ -8,7 +8,7 @@ class MedicoRepository {
                 "id": "1",
                 "usuario": "fscarpa",
                 "matricula": "77001234",
-                "name": "Fede Scarpa",
+                "nombre": "Fede Scarpa",
                 "especialidades": [
                     { "id": 1, "nombre": "Cardiología" },
                     { "id": 2, "nombre": "Medicina Interna" }
@@ -29,7 +29,7 @@ class MedicoRepository {
                 "id": "2",
                 "usuario": "lcesario",
                 "matricula": "77001237",
-                "name": "Leo Cesario",
+                "nombre": "Leo Cesario",
                 "especialidades": [
                     { "id": 3, "nombre": "Pediatría" }
                 ],
@@ -47,77 +47,78 @@ class MedicoRepository {
                 ]
             }
         ];
-        this.nextId = 3;
+        this.nextId = 2;
     }
 
+
+    // C.reate
+    createMedico(payload) {
+        return new Promise((resolve) => {
+            asincronico(() => {
+                const newMedico = {
+                    id: String(this.nextId++),
+                    ...payload
+                };
+
+                this.medicos.push(newMedico);
+                resolve(newMedico); // Resolve the promise with the newly created doctor
+            });
+        });
+    }
+
+    // R.ead
     getAllMedicos() {
-        return new Promise((resolve, reject) => {
+        return new Promise((resolve) => {
             asincronico(() => {
                 resolve(this.medicos);
             });
-        })
+        });
     }
 
-    /*
-    getMedicoByCode(code) {
-        return new Promise((resolve, reject) => {
+    getMedicoByMatricula(matricula) {
+        return new Promise((resolve) => {
             asincronico(() => {
-                resolve(this.medicos.find(medico => medico.code === code));
+                const foundMedico = this.medicos.find(medico => medico.matricula === matricula);
+                resolve(foundMedico); // Resolves with the object, or undefined if not found
             });
         });
     }
 
-    createMedico(payload) {
-        return new Promise((resolve, reject) => {
+    // U.pdate
+    updateMedicoByMatricula(matricula, payload) {
+        return new Promise((resolve) => {
             asincronico(() => {
-                const newMedico = {
-                    id: this.nextId++,
-                    code: payload.code,
-                    name: payload.name,
-                    mail: payload.mail
+                const medicoIndex = this.medicos.findIndex(medico => medico.matricula === matricula);
+
+                if (medicoIndex === -1) {
+                    return resolve(null); // Resolve with null so the Service knows it wasn't found
+                }
+
+                this.medicos[medicoIndex] = {
+                    ...this.medicos[medicoIndex],
+                    ...payload
                 };
-                this.medicos.push(newMedico);
-                resolve(newMedico);
+
+                resolve(this.medicos[medicoIndex]);
             });
         });
     }
 
-    updateMedicoByCode(code, payload) {
-        return new Promise((resolve, reject) => {
+    // D.elete
+    deleteMedicoByMatricula(matricula) {
+        return new Promise((resolve) => {
             asincronico(() => {
-                const userIndex = this.medicos.findIndex(medico => medico.code === code);
+                const medicoIndex = this.medicos.findIndex(medico => medico.matricula === matricula);
 
-                if (userIndex === -1) {
-                    resolve(null);
-                } else {
-                    if (payload.name) {
-                        this.medicos[userIndex].name = payload.name;
-                    }
-
-                    if (payload.mail) {
-                        this.medicos[userIndex].mail = payload.mail;
-                    }
-
-                    resolve(this.medicos[userIndex]);
+                if (medicoIndex === -1) {
+                    return resolve(null);
                 }
+
+                const deletedMedico = this.medicos.splice(medicoIndex, 1)[0];
+                resolve(deletedMedico);
             });
         });
     }
-
-    deleteMedicoByCode(code) {
-        return new Promise((resolve, reject) => {
-            asincronico(() => {
-                const userIndex = this.medicos.findIndex(medico => medico.code === code);
-
-                if (userIndex === -1) {
-                    resolve(null);
-                } else {
-                    resolve(this.medicos.splice(userIndex, 1)[0]);
-                }
-            });
-        });
-    }
-    */
 
     static instance() {
         this._instance ||= new this();
