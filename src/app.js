@@ -4,8 +4,8 @@ import express from 'express';
 //import { z } from "zod";
 
 import medicoRoutes from './routes/medico.router.js';
-//import { errorHandler } from './middlewares/error.handler.middleware.js';
-//import { pageNotFoundHandler } from './middlewares/page.not.found.middleware.js';
+//import errorHandler from './middlewares/error.handler.middleware.js';
+//import pageNotFoundHandler from './middlewares/page.not.found.middleware.js';
 
 const app = express();
 

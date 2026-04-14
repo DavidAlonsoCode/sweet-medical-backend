@@ -1,5 +1,5 @@
 import MedicoRepository from '../repositories/medico.repository.js';
-//const { MedicoAlreadyExistsError, MedicoMissingFieldsError, MedicoNotFoundError } = require('../errors/medico.errors');
+import { MedicoAlreadyExistsError, MedicoMissingFieldsError, MedicoNotFoundError } from '../errors/medico.errors.js';
 
 class MedicoService {
 
@@ -9,45 +9,53 @@ class MedicoService {
         this.medicoRepository = medicoRepository;
     }
 
-    getMedicos() {
-        return this.medicoRepository.getAllMedicos();
-    }
-    /*
-    getMedicoByCode(code) {
-        return this.medicoRepository.getMedicoByCode(code)
-            .then(medico => this.validateMedicoExists(code, medico));
-    }
 
     createMedico(payload) {
-        if (!payload.name || !payload.mail || !payload.code) {
+        const requiredFields = ['matricula', 'usuario', 'nombre'];
+        const isMissingFields = requiredFields.some(field => !payload[field]);
+
+        if (isMissingFields) {
             return Promise.reject(new MedicoMissingFieldsError(payload));
         }
 
-        return this.medicoRepository.getMedicoByCode(payload.code)
+        return this.medicoRepository.getMedicoByMatricula(payload.matricula)
             .then(medico => {
                 return medico ?
-                    Promise.reject(new MedicoAlreadyExistsError(payload.code)) :
+                    Promise.reject(new MedicoAlreadyExistsError(payload.matricula)) :
                     this.medicoRepository.createMedico(payload);
             })
             .then(medico => medico.id);
     }
 
-    updateMedicoByCode(code, payload) {
-        return this.medicoRepository.updateMedicoByCode(code, payload || {})
-            .then(medico => this.validateMedicoExists(code, medico));
+
+    getMedicos() {
+        return this.medicoRepository.getAllMedicos();
     }
 
-    deleteMedicoByCode(code) {
-        return this.medicoRepository.deleteMedicoByCode(code)
-            .then(medico => this.validateMedicoExists(code, medico));
+    getMedicoByMatricula(matricula) {
+        return this.medicoRepository.getMedicoByMatricula(matricula)
+            .then(medico => this.validateMedicoExists(matricula, medico));
     }
 
-    validateMedicoExists(code, medico) {
+
+    updateMedicoByMatricula(matricula, payload) {
+        return this.medicoRepository.updateMedicoByMatricula(matricula, payload || {})
+            .then(medico => this.validateMedicoExists(matricula, medico));
+    }
+
+
+    deleteMedicoByMatricula(matricula) {
+        return this.medicoRepository.deleteMedicoByMatricula(matricula)
+            .then(medico => this.validateMedicoExists(matricula, medico));
+    }
+
+
+    validateMedicoExists(matricula, medico) {
         return !medico ?
-            Promise.reject(new MedicoNotFoundError(code)) :
+            Promise.reject(new MedicoNotFoundError(matricula)) :
             Promise.resolve(medico);
     }
-    */
+
 
     static instance() {
         this._instance ||= new this();

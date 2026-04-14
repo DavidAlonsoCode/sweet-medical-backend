@@ -8,32 +8,35 @@ class MedicoController {
         this.medicoService = medicoService;
     }
 
+
+    createMedico(req, res) {
+        return this.medicoService.createMedico(req.body)
+            .then(id => res.status(201).json({ id }));
+    }
+
+
     getMedicos(req, res) {
         return this.medicoService.getMedicos()
             .then(medicos => res.status(200).json(medicos));
     }
 
-    /*
-        getMedicoByCode(req, res) {
-            return this.medicoService.getMedicoByCode(req.params.code)
-                .then(medico => res.status(200).json(medico));
-        }
-    
-        createMedico(req, res) {
-            return this.medicoService.createMedico(req.body)
-                .then(id => res.status(201).json({ id }));
-        }
-    
-        updateMedicoByCode(req, res) {
-            return this.medicoService.updateMedicoByCode(req.params.code, req.body)
-                .then(medico => res.status(200).json(medico));
-        }
-    
-        deleteMedicoByCode(req, res) {
-            return this.medicoService.deleteMedicoByCode(req.params.code)
-                .then(medico => res.status(200).json(medico));
-        }
-    */
+    getMedicoByMatricula(req, res) {
+        return this.medicoService.getMedicoByMatricula(req.params.matricula)
+            .then(medico => res.status(200).json(medico));
+    }
+
+
+    updateMedicoByMatricula(req, res) {
+        return this.medicoService.updateMedicoByMatricula(req.params.matricula, req.body)
+            .then(medico => res.status(200).json(medico));
+    }
+
+
+    deleteMedicoByMatricula(req, res) {
+        return this.medicoService.deleteMedicoByMatricula(req.params.matricula)
+            .then(medico => res.status(200).json(medico));
+    }
+
 
     static instance() {
         this._instance ||= new this();

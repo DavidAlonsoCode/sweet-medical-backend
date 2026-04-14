@@ -8,8 +8,8 @@ app.listen(PORT, HOST, () => {
     console.log(`\n📋 Endpoints disponibles:`);
     console.log(`   GET    http://${HOST}:${PORT}/healthcheck`);
     console.log(`   GET    http://${HOST}:${PORT}/medicos`);
-    //console.log(`   GET    http://${HOST}:${PORT}/medicos/:code`);
-    //console.log(`   POST   http://${HOST}:${PORT}/medicos`);
-    //console.log(`   PUT    http://${HOST}:${PORT}/medicos/:code`);
-    //console.log(`   DELETE http://${HOST}:${PORT}/medicos/:code`);
+    console.log(`   GET    http://${HOST}:${PORT}/medicos/:matricula`);
+    console.log(`   POST   http://${HOST}:${PORT}/medicos`);
+    console.log(`   PUT    http://${HOST}:${PORT}/medicos/:matricula`);
+    console.log(`   DELETE http://${HOST}:${PORT}/medicos/:matricula`);
 });
