@@ -137,3 +137,7 @@ dist
 # Vite logs files
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+
+# Bruno api-docs
+api-docs/**/environments/*
+!api-docs/**/environments/dev.bru

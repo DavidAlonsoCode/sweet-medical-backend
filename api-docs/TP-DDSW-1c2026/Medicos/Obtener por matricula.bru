@@ -1,0 +1,15 @@
+meta {
+  name: Obtener por matricula
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/medicos/:matricula
+  body: none
+  auth: inherit
+}
+
+params:path {
+  matricula: 77001234
+}
