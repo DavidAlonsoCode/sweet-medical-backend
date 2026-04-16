@@ -29,7 +29,7 @@ class MedicoService {
 
 
     getMedicos() {
-        return this.medicoRepository.getAllMedicos();
+        return this.medicoRepository.getAllMedicos(); //aca se ve que getMedicos en realidad es un pasamanos
     }
 
     getMedicoByMatricula(matricula) {

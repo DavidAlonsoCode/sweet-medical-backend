@@ -8,9 +8,10 @@ class MedicoController {
         this.medicoService = medicoService;
     }
 
-
+    // Lo que tiene ".then()" devuelve una promesa, por ende todos los metodos con este formato devuelven una promesa
+    // No solo eso, sino que then tambien devuelve una promesa (esto para poder encadenar then muchas veces)
     createMedico(req, res) {
-        return this.medicoService.createMedico(req.body)
+        return this.medicoService.createMedico(req.body) //express sabe como manejar esta ultima promesa devuelta
             .then(id => res.status(201).json({ id }));
     }
 
@@ -18,6 +19,11 @@ class MedicoController {
     getMedicos(req, res) {
         return this.medicoService.getMedicos()
             .then(medicos => res.status(200).json(medicos));
+        //falta catch, y pasar la funcion de error en parametro next (en medico.router.js)
+        /*
+        * La linea ".then(medicos => res.status(200).json(medicos));" significa: Cuando lleguen los
+        * medicos pedidos (desde "getMedicos()"), retornar codigo 200 y el json con los medicos obtenidos
+        * */
     }
 
     getMedicoByMatricula(req, res) {
@@ -39,8 +45,8 @@ class MedicoController {
 
 
     static instance() {
-        this._instance ||= new this();
-
+        this._instance ||= new this(); //Asigna a this._instance un new this() solo si this._instance es "falsy"
+                                        // falsy es --> falso, null, undefined, 0 , "" , NaN
         return this._instance;
     }
 }

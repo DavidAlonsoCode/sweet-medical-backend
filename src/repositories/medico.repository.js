@@ -66,10 +66,14 @@ class MedicoRepository {
         });
     }
 
+    /* Todas estos metodos tienen "asincronico", funcion definida al final, a la cual se le pasa la arrow function por
+     * parametro, la cual luego es pasada como primer argumento de setTimeout... Y setTimeout la ejecuta luego de
+     * 500 milisegundos
+     */
     // R.ead
-    getAllMedicos() {
-        return new Promise((resolve) => {
-            asincronico(() => {
+    getAllMedicos() { //aca está la verdadera logica para obtener los medicos
+        return new Promise((resolve) => { //devuelve una promesa porque el then la atrapa
+            asincronico(() => { //falta el caso de reject en todas las funciones
                 resolve(this.medicos);
             });
         });

@@ -9,6 +9,10 @@ import medicoRoutes from './routes/medico.router.js';
 
 const app = express();
 
+/*
+* app.use() hace un middleware, cada vez que llega una request le pregunta a
+* lo de adentro del parentesis si sabe que hacer con lo recibido
+* */
 app.use(express.json());
 //app.use(cors());
 
