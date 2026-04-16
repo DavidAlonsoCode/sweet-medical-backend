@@ -11,8 +11,8 @@ class MedicoController {
     // Lo que tiene ".then()" devuelve una promesa, por ende todos los metodos con este formato devuelven una promesa
     // No solo eso, sino que then tambien devuelve una promesa (esto para poder encadenar then muchas veces)
     createMedico(req, res) {
-        return this.medicoService.createMedico(req.body) //express sabe como manejar esta ultima promesa devuelta
-            .then(id => res.status(201).json({ id }));
+        return this.medicoService.createMedico(req.body) //req.body es lo que se recibe en la request
+            .then(id => res.status(201).json({ id })); //express sabe como manejar esta ultima promesa devuelta
     }
 
 

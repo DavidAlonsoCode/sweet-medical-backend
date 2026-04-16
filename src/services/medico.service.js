@@ -13,6 +13,7 @@ class MedicoService {
     createMedico(payload) {
         const requiredFields = ['matricula', 'usuario', 'nombre'];
         const isMissingFields = requiredFields.some(field => !payload[field]);
+        // some devuelve true si un elemento del array cumple la condicion, en este caso si no existe un campo requerido
 
         if (isMissingFields) {
             return Promise.reject(new MedicoMissingFieldsError(payload));
@@ -20,11 +21,12 @@ class MedicoService {
 
         return this.medicoRepository.getMedicoByMatricula(payload.matricula)
             .then(medico => {
-                return medico ?
-                    Promise.reject(new MedicoAlreadyExistsError(payload.matricula)) :
-                    this.medicoRepository.createMedico(payload);
+                return medico ? // medico ya existe?
+                    Promise.reject(new MedicoAlreadyExistsError(payload.matricula)) : //caso truthy --> error
+                    this.medicoRepository.createMedico(payload); //caso falsy --> crea el nuevo medico
             })
             .then(medico => medico.id);
+            //si la promesa anterior se ejecuta con exito, sucede esto ultimo, es decir, se retorna el id.
     }
 
 

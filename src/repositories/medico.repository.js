@@ -56,7 +56,7 @@ class MedicoRepository {
         return new Promise((resolve) => {
             asincronico(() => {
                 const newMedico = {
-                    id: String(this.nextId++),
+                    id: String(++this.nextId),
                     ...payload
                 };
 
@@ -68,7 +68,7 @@ class MedicoRepository {
 
     /* Todas estos metodos tienen "asincronico", funcion definida al final, a la cual se le pasa la arrow function por
      * parametro, la cual luego es pasada como primer argumento de setTimeout... Y setTimeout la ejecuta luego de
-     * 500 milisegundos
+     * 500 milisegundos, simulando la latencia con la base de datos
      */
     // R.ead
     getAllMedicos() { //aca está la verdadera logica para obtener los medicos
