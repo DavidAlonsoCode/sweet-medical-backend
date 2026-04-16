@@ -3,7 +3,7 @@ import express from 'express';
 import MedicoController from '../controllers/medico.controller.js';
 const medicoController = MedicoController.instance();
 
-// express.Router() crea un paquete de rutas independiente
+// express.Router() crea un paquete de rutas independiente (para no hacerlas todas en app.js)
 const router = express.Router();
 
 router.route('/medicos')
