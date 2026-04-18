@@ -1,0 +1,9 @@
+{
+  "version": "1",
+  "name": "TP-DDSW-1c2026",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git"
+  ]
+}
