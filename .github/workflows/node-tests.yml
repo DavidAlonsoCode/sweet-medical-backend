@@ -1,6 +1,6 @@
 name: Node.js CI
 
-# Se ejecuta al pushear a main
+# Se ejecuta al pushear o hacer PR a main
 on:
   push:
     branches: [ "main" ]
@@ -9,10 +9,10 @@ on:
 
 jobs:
   build:
-    [cite_start]runs-on: ubuntu-latest 
+    [cite_start]runs-on: ubuntu-latest # Ambiente virtual limpio [cite: 553]
 
     steps:
-    - uses: actions/checkout@v4 
+    - uses: actions/checkout@v4 # Baja el código del repo
     
     - name: Use Node.js 20.x
       uses: actions/setup-node@v4
@@ -24,4 +24,4 @@ jobs:
       run: npm install
 
     - name: Run tests
-      run: npm test
+      [cite_start]run: npm test # Ejecuta el script de tu package.json [cite: 549]
