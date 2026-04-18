@@ -49,8 +49,7 @@ class TurnoRepository {
         });
     }
 
-    // Para la baja, se cambia el estado a 'CANCELADO' (más robusto que eliminar para mantener un historial)
-    cancelTurno(id) {
+    deleteTurnoById(id) {
         return new Promise((resolve) => {
             asincronico(() => {
                 const turnoIndex = this.turnos.findIndex(turno => turno.id === id);

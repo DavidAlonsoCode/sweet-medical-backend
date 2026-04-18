@@ -1,8 +1,15 @@
+import { jest } from '@jest/globals';
 import TurnoService from '../services/turno.service.js';
 
 describe("TurnoService", () => {
 
-    const turnoService = TurnoService.instance();
+    let turnoService;
+
+    beforeEach(() => {
+        turnoService = TurnoService.instance();
+        turnoService.turnoRepository.turnos = [];
+        turnoService.turnoRepository.nextId = 0;
+     });
 
     //No pasa: faltan campos
     test("debería fallar si faltan campos", () => {
@@ -30,4 +37,99 @@ describe("TurnoService", () => {
         });
     });
 
+    test("debería fallar si el médico no existe", () => {
+        return turnoService.createTurno({
+            medicoId: 999,
+            fecha: "2026-05-11T10:00:00"
+        })
+        .then(
+            () => {
+                throw new Error("No deberia haber pasado");
+            },
+            (error) => {
+                expect(error.message).toBe("No se encontro el medico");
+            }
+        );
+    });
+
+    test("Deberia fallar si el turno no existe", () => {
+        return turnoService.getTurnoById("999")
+            .then(
+                () => {
+                    throw new Error("No deberia haber pasado");
+                },
+                (error) => {
+                    expect(error.message).toBe("Turno no encontrado");
+                }
+            );
+    });
+
+    test("deberia devivler un turno existente", () => {
+        return turnoService.createTurno({
+            medicoId: "1",
+            fecha: "2026-05-11T10:00"
+        })
+        .then((id) => {
+            return turnoService.getTurnoById(id);
+        })
+        .then((turno) => {
+          expect(turno).toBeDefined();
+          expect(turno.id).toBeDefined();  
+        })
+    });
+
+    test("deberia fallar al eliminar un turno que no existe", () => {
+        return turnoService.deleteTurno("999")
+            .then(
+                () => {
+                    throw new Error("No deberia haber pasado");
+                },
+                (error) => {
+                    expect(error.message).toBe("Turno no encontrado");
+                }
+            );
+    });
+
+    test("debería eliminar un turno correctamente", () => {
+
+    const fecha = "2026-05-11T10:00"; // Lunes válido
+
+    return turnoService.createTurno({
+        medicoId: "1",
+        fecha: fecha
+    })
+    .then((id) => {
+        return turnoService.deleteTurno(id);
+    })
+    .then((turnoEliminado) => {
+        expect(turnoEliminado).toBeDefined();
+    });
+    });
+
+test("debería fallar si intento cancelar con menos de 1 hora", () => {
+
+    const fecha = new Date(Date.now() + 30 * 60000);
+
+    return turnoService.turnoRepository.createTurno({
+        medicoId: "1",
+        fecha: fecha,
+        estado: "PENDIENTE"
+    })
+    .then((turno) => {
+        return turnoService.deleteTurno(turno.id);
+    })
+    .then(
+        () => {
+            throw new Error("No deberia haber pasado");
+        },
+        (error) => {
+            expect(error.message).toBe("Solo se puede cancelar con 1 hora de anticipacion");
+        }
+    );
 });
+
+
+});
+
+
+
