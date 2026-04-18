@@ -22,10 +22,10 @@ app.use(turnoRoutes);
 //app.use(errorHandler);
 //app.use(pageNotFoundHandler);
 
-export default app;
-
 app.get("/healthcheck", (req, res) => {
     res.json({
         status: "App ejecutando correctamente :)",
     })
 });
+
+export default app;
