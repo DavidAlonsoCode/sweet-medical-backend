@@ -81,6 +81,7 @@ class TurnoService {
                 const fechaTurno = new Date(turno.fecha);
 
                 const diferenciaHoras = (fechaTurno - ahora) / (1000 * 60 * 60);
+                
 
                 if (diferenciaHoras < 1) {
                     return Promise.reject(new Error("Solo se puede cancelar con 1 hora de anticipacion"));

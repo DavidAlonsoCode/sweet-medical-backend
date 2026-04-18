@@ -46,7 +46,7 @@ class TurnoRepository {
 
     //D.elete
 
-    deleteTurnoByID(id) {
+    deleteTurnoById(id) {
         return new Promise((resolve) => {
             asincronico(() => {
                 const turnoIndex = this.turnos.findIndex(turno => turno.id === id);
