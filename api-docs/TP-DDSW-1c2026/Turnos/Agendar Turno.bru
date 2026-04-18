@@ -1,0 +1,19 @@
+meta {
+  name: Agendar Turno
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/turnos
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+      "matriculaMedico": "123456",
+      "fecha": "19-04-2026",  
+      "hora": "13:30"
+  }
+}

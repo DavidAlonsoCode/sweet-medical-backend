@@ -6,10 +6,18 @@ meta {
 
 put {
   url: {{baseUrl}}/medicos/:matricula
-  body: none
+  body: json
   auth: inherit
 }
 
 params:path {
-  matricula: 
+  matricula: 123
+}
+
+body:json {
+  {
+    "matricula": "1234",
+    "usuario": "matefernandezc",
+    "nombre": "Mateo F"
+  }
 }
