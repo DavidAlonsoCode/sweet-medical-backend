@@ -1,0 +1,38 @@
+class TurnoError extends Error {
+    constructor(message, statusCode = 400) {
+        super(message);
+        this.name = this.constructor.name;
+        this.statusCode = statusCode;
+    }
+}
+
+class TurnoMissingFieldsError extends TurnoError {
+    constructor(payload) {
+        super(`Faltan campos obligatorios para crear el turno. Payload: ${JSON.stringify(payload)}`);
+    }
+}
+
+class MedicoNoDisponibleError extends TurnoError {
+    constructor(matricula, fechaHora) {
+        super(`El médico con matrícula ${matricula} no se encuentra disponible en la fecha y hora ${fechaHora}.`);
+    }
+}
+
+class TurnoNotFoundError extends TurnoError {
+    constructor(id) {
+        super(`El turno con ID ${id} no fue encontrado.`, 404);
+    }
+}
+
+class TurnoCancelationTimeError extends TurnoError {
+    constructor(id, remainingTimeMinutes) {
+        // Si remainingTimeMinutes es negativo, significa que el turno ya pasó.
+        const message = remainingTimeMinutes <= 0
+            ? `El turno con ID ${id} no puede ser cancelado porque ya ha pasado.`
+            : `El turno con ID ${id} no puede ser cancelado. Faltan ${remainingTimeMinutes} minutos para el turno y debe ser cancelado con al menos 1 hora de anticipación.`;
+
+        super(message, 400);
+    }
+}
+
+export { MedicoNoDisponibleError, TurnoCancelationTimeError, TurnoError, TurnoMissingFieldsError, TurnoNotFoundError };

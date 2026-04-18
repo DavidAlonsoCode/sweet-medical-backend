@@ -1,4 +1,3 @@
-import fs from 'fs/promises';
 
 class MedicoRepository {
 
@@ -45,7 +44,27 @@ class MedicoRepository {
                     { "dia": "Martes", "inicio": "10:00", "fin": "16:00" },
                     { "dia": "Jueves", "inicio": "10:00", "fin": "14:00" }
                 ]
+            },
+            {
+                "id": "3",
+                "usuario": "mfernandez",
+                "matricula": "123456",
+                "nombre": "Mateo Fernandez",
+                "especialidades": [
+                    { "id": 4, "nombre": "Oftalmologia" },
+                    { "id": 5, "nombre": "Otorrinolaringología" }
+                ],
+                "practicas": [],
+                "sedes": [
+                    { "id": "S2", "nombre": "Hospital Italiano", "barrio": "Almagro" },
+                ],
+                "disponibilidades": [
+                    { "dia": "Lunes", "inicio": "09:00", "fin": "18:00" },
+                    { "dia": "Martes", "inicio": "10:00", "fin": "14:00" },
+                    { "dia": "Viernes", "inicio": "10:00", "fin": "14:00" }
+                ]
             }
+
         ];
         this.nextId = 2;
     }
