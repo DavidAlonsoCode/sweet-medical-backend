@@ -1,6 +1,6 @@
 //import './extensions.js';
+import cors from 'cors';
 import express from 'express';
-//import cors from 'cors';
 //import { z } from "zod";
 
 import medicoRoutes from './routes/medico.router.js';
@@ -15,7 +15,7 @@ const app = express();
 * lo de adentro del parentesis si sabe que hacer con lo recibido
 * */
 app.use(express.json());
-//app.use(cors());
+app.use(cors());
 
 app.use(medicoRoutes);
 app.use(turnoRoutes);

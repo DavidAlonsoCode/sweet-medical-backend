@@ -1,0 +1,15 @@
+meta {
+  name: Dar de baja Turno
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/turnos/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: 1
+}

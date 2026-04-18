@@ -1,31 +1,30 @@
-import fs from 'fs/promises';
-
 class TurnoRepository {
-
     constructor() {
-        this.turnos = [];
-        this.nextID = 0;
+        const now = new Date();
+        const futureTime = new Date(now.getTime() + (20 * 60 * 1000)); // Turno mockeado para estar 20 minutos en el futuro
+        this.turnos = [
+            { id: "0", matriculaMedico: "123456", fechaHora: futureTime, estado: 'RESERVADO' } // Turno mockeado
+        ];
+        this.nextId = 0; // Se inicializa en 0 para que al usar ++this.nextId el próximo sea "1"
     }
 
-    //C.reate
     createTurno(payload) {
         return new Promise((resolve) => {
             asincronico(() => {
                 const newTurno = {
                     id: String(++this.nextId),
-                    estado: "PENDIENTE",
-                    ...payload
+                    ...payload, // Incluye matriculaMedico y fechaHora del payload
+                    estado: 'RESERVADO' // Estado inicial segun el enunciado
                 };
-
                 this.turnos.push(newTurno);
                 resolve(newTurno);
             });
         });
     }
 
-    //R.ead
+
     getAllTurnos() {
-        return new Promise((resolve) => { //devuelve una promesa porque el then la atrapa
+        return new Promise((resolve) => {
             asincronico(() => {
                 resolve(this.turnos);
             });
@@ -35,16 +34,20 @@ class TurnoRepository {
     getTurnoById(id) {
         return new Promise((resolve) => {
             asincronico(() => {
-                const foundTurno = this.turnos.find(t => t.id === id);
+                const foundTurno = this.turnos.find(turno => turno.id === id);
                 resolve(foundTurno);
             });
         });
     }
 
-    //U.pdate TODO
-    //d. Necesarios, quiere decir que tengan sentido, no hace falta modelar absolutamente todos los endpoints si no tiene sentido.
-
-    //D.elete
+    getTurnosByMedicoMatricula(matriculaMedico) {
+        return new Promise((resolve) => {
+            asincronico(() => {
+                const medicosTurnos = this.turnos.filter(turno => turno.matriculaMedico === matriculaMedico);
+                resolve(medicosTurnos);
+            });
+        });
+    }
 
     deleteTurnoById(id) {
         return new Promise((resolve) => {
@@ -52,39 +55,23 @@ class TurnoRepository {
                 const turnoIndex = this.turnos.findIndex(turno => turno.id === id);
 
                 if (turnoIndex === -1) {
-                    return resolve(null);
+                    return resolve(null); // No encontrado
                 }
 
-                const deletedTurno = this.turnos.splice(turnoIndex, 1)[0];
-                resolve(deletedTurno);
+                this.turnos[turnoIndex].estado = 'CANCELADO';
+                resolve(this.turnos[turnoIndex]);
             });
         });
     }
 
     static instance() {
         this._instance ||= new this();
-
         return this._instance;
     }
-
 }
 
-
 function asincronico(callback) {
-
     setTimeout(callback, 500);
 }
 
 export default TurnoRepository;
-
-
-
-
-
-
-
-
-
-
-
-    

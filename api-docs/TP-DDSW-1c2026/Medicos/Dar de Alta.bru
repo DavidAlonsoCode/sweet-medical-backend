@@ -1,11 +1,25 @@
 meta {
   name: Dar de Alta
   type: http
-  seq: 3
+  seq: 4
 }
 
 post {
   url: {{baseUrl}}/medicos
-  body: none
+  body: json
   auth: inherit
+}
+
+body:json {
+  {
+    "matricula": "matricula",
+    "usuario": "usuario",
+    "nombre": "nombre"
+  }
+}
+
+body:multipart-form {
+  matricula: 1234
+  usuario: me
+  nombre: 1
 }
