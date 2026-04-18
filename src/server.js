@@ -3,6 +3,7 @@ import app from './app.js';
 const PORT = 3000;
 const HOST = 'localhost';
 
+// Se abre el puerto 3000 local para recibir requests
 app.listen(PORT, HOST, () => {
     console.log(`🚀 Servidor corriendo en http://${HOST}:${PORT}`);
     console.log(`\n📋 Endpoints disponibles:`);
