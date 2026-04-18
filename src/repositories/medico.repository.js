@@ -66,7 +66,7 @@ class MedicoRepository {
             }
 
         ];
-        this.nextId = 2;
+        this.nextId = 3;
     }
 
 

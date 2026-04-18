@@ -36,3 +36,4 @@ class TurnoCancelationTimeError extends TurnoError {
 }
 
 export { MedicoNoDisponibleError, TurnoCancelationTimeError, TurnoError, TurnoMissingFieldsError, TurnoNotFoundError };
+

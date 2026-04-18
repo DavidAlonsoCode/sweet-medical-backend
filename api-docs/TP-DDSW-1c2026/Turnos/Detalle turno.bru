@@ -1,0 +1,15 @@
+meta {
+  name: Detalle turno
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/turnos/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: 0
+}

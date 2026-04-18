@@ -1,12 +1,11 @@
 class TurnoRepository {
     constructor() {
         const now = new Date();
-        const futureTime = new Date(now.getTime() + (20 * 60 * 1000)); // 20 minutos en el futuro
+        const futureTime = new Date(now.getTime() + (20 * 60 * 1000)); // Turno mockeado para estar 20 minutos en el futuro
         this.turnos = [
-            // Turno mockeado para estar 20 minutos en el futuro desde el inicio del servidor
-            { id: "0", matriculaMedico: "123456", fechaHora: futureTime, estado: 'RESERVADO' }
+            { id: "0", matriculaMedico: "123456", fechaHora: futureTime, estado: 'RESERVADO' } // Turno mockeado
         ];
-        this.nextId = 0;
+        this.nextId = 0; // Se inicializa en 0 para que al usar ++this.nextId el próximo sea "1"
     }
 
     createTurno(payload) {
@@ -14,11 +13,20 @@ class TurnoRepository {
             asincronico(() => {
                 const newTurno = {
                     id: String(++this.nextId),
-                    ...payload,
+                    ...payload, // Incluye matriculaMedico y fechaHora del payload
                     estado: 'RESERVADO' // Estado inicial segun el enunciado
                 };
                 this.turnos.push(newTurno);
                 resolve(newTurno);
+            });
+        });
+    }
+
+
+    getAllTurnos() {
+        return new Promise((resolve) => {
+            asincronico(() => {
+                resolve(this.turnos);
             });
         });
     }
@@ -41,8 +49,7 @@ class TurnoRepository {
         });
     }
 
-    // Para la baja se cambie el estado a 'CANCELADO'
-    // Esto permite mantener un historial, como sugiere el diagrama de clases
+    // Para la baja, se cambia el estado a 'CANCELADO' (más robusto que eliminar para mantener un historial)
     cancelTurno(id) {
         return new Promise((resolve) => {
             asincronico(() => {
@@ -57,7 +64,6 @@ class TurnoRepository {
             });
         });
     }
-
 
     static instance() {
         this._instance ||= new this();

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { MedicoNotFoundError } from '../errors/medico.errors.js';
-import { MedicoNoDisponibleError, TurnoCancelationTimeError, TurnoNotFoundError } from '../errors/turno.errors.js';
+import { MedicoNoDisponibleError, TurnoCancelationTimeError, TurnoNotFoundError } from '../errors/turno.errors.js'; // Se eliminó TurnoMissingFieldsError ya que Zod lo maneja
 import MedicoRepository from '../repositories/medico.repository.js';
 import TurnoRepository from '../repositories/turno.repository.js';
 
@@ -98,6 +98,18 @@ class TurnoService {
                 return this.turnoRepository.createTurno(turnoDataToStore);
             })
             .then(turnoCreado => turnoCreado.id); // Devolvemos el ID del turno creado
+    }
+
+    getTurnos() {
+        return this.turnoRepository.getAllTurnos();
+    }
+
+    getTurnoById(id) {
+        return this.turnoRepository.getTurnoById(id)
+            .then(turno => {
+                if (!turno) throw new TurnoNotFoundError(id);
+                return turno;
+            });
     }
 
     cancelTurno(id) {
