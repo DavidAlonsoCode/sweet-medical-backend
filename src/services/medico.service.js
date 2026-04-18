@@ -1,5 +1,5 @@
-import MedicoRepository from '../repositories/medico.repository.js';
 import { MedicoAlreadyExistsError, MedicoMissingFieldsError, MedicoNotFoundError } from '../errors/medico.errors.js';
+import MedicoRepository from '../repositories/medico.repository.js';
 
 class MedicoService {
 

@@ -12,16 +12,18 @@ describe("TurnoService", () => {
                     throw new Error("No deberia haber pasado");
                 },
                 (error) => {
-                    expect(error.message).toBe("Faltan campos requeridos");
+                    expect(error.name).toBe("ZodError");
+                    expect(error.issues).toHaveLength(3); // matriculaMedico, fecha y hora son obligatorios
                 }
             );
     });
 
     //Si pasa: turno valido
     test("debería crear un turno correctamente", () => {
-        return turnoService.createTurno({ //aca su le paso medico y fecha
-            medicoId: "1",
-            fecha: "2026-05-11T10:00:00"
+        return turnoService.createTurno({ 
+            matriculaMedico: "77001234", // Matrícula de Fede Scarpa
+            fecha: "11-05-2026",         // 11 de Mayo de 2026 cae Lunes (futuro)
+            hora: "10:00"                // Dentro de su disponibilidad (09:00 a 13:00)
         })
         .then((id) => {
             expect(id).toBeDefined(); //si nunca se le asigno nada a esta variable => falla

@@ -9,28 +9,36 @@ class TurnoController {
     }
 
     createTurno(req, res) {
-        return this.turnoService.createTurno(req.body) //req.body es lo que se recibe en la request
-            .then(id => res.status(201).json({ id })); //express sabe como manejar esta ultima promesa devuelta
+        // El catch trapa cualquier error de la capa de servicio
+        // y lo devuelve como una respuesta 4xx o 5xx.
+        return this.turnoService.createTurno(req.body)
+            .then(id => res.status(201).json({ id }))
+            .catch(error => res.status(error.statusCode || 400).json({ message: error.message }));
     }
 
-    getTurnos(req, res) {
+    getAllTurnos(req, res, next) { // Se añade 'next' para consistencia.
         return this.turnoService.getTurnos()
-            .then(turnos => res.status(200).json(turnos));
+            .then(turnos => res.status(200).json(turnos))
+            .catch(error => res.status(error.statusCode || 400).json({ message: error.message }));
     }
 
-    getTurnoById(req, res) {
+    getTurnoById(req, res, next) { // Se añade 'next' para consistencia.
         return this.turnoService.getTurnoById(req.params.id)
-            .then(turno => res.status(200).json(turno));
+            .then(turno => res.status(200).json(turno))
+            .catch(error => res.status(error.statusCode || 404).json({ message: error.message }));
     }
 
-    //Update TODO
+    cancelTurno(req, res, next) { // Se añade 'next' para consistencia.
+        return this.turnoService.cancelTurno(req.params.id)
+            .then(id => res.status(200).json({ message: `Turno con ID ${id} cancelado exitosamente.` }))
+            .catch(error => res.status(error.statusCode || 400).json({ message: error.message }));
+    }
 
-
-
-
-    deleteTurno(req, res) {
-        return this.turnoService.deleteTurno(req.params.id)
-            .then(turno => res.status(200).json(turno));
+    getTurnosByMedicoMatricula(req, res, next) { // Se añade 'next' para consistencia.
+        const { matriculaMedico } = req.params;
+        return this.turnoService.getTurnosByMedicoMatricula(matriculaMedico)
+            .then(turnos => res.status(200).json(turnos))
+            .catch(error => res.status(error.statusCode || 400).json({ message: error.message }));
     }
 
 
@@ -38,8 +46,6 @@ class TurnoController {
         this._instance ||= new this();
         return this._instance;
     }
-
-
 }
 
 export default TurnoController;
