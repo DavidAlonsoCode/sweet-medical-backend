@@ -4,25 +4,23 @@ import TurnoService from '../services/turno.service.js';
 describe("TurnoService", () => {
 
     let turnoService;
-
+    // Precondiciones antes de los tests
     beforeEach(() => {
-        // Instanciamos el servicio antes de cada test para arrancar limpios
         turnoService = TurnoService.instance();
-        // Limpiamos la "BD" mockeada para que los tests no se pisen y nos vuelvan locos
         turnoService.turnoRepository.turnos = [];
         turnoService.turnoRepository.nextId = 0;
     });
 
     test("debería fallar si faltan campos", () => {
-        // Le mandamos un objeto vacío a ver si Zod hace su laburo y lo rebota
+        // El objetivo es que Zod tire error
         return turnoService.createTurno({})
             .then(
                 () => {
-                    // Si entra acá, estamos al horno porque Zod se durmió
+                    // Si la promise fue exitosa, tiene que tirar un error
                     throw new Error("No deberia haber pasado");
                 },
                 (error) => {
-                    // Chequeamos que el error sea de Zod y falten los 3 campos clave
+                    // Si la promise devolvió un error, tiene que ser de ZodError
                     expect(error.name).toBe("ZodError");
                     expect(error.issues).toHaveLength(3);
                 }
@@ -30,22 +28,23 @@ describe("TurnoService", () => {
     });
 
     test("debería crear un turno correctamente", () => {
-        // Camino feliz: le pasamos all joya
+        // Le pasamos el formato de un turno correcto y datos validos
         return turnoService.createTurno({
-            matriculaMedico: "77001234", // Usamos al doc Fede Scarpa
-            fecha: "11-05-2026",         // Formato que pide Zod, un lunes a futuro
-            hora: "10:00"                // Cae justo en su horario
+            matriculaMedico: "77001234", // Usamos los datos de FedeScarpa
+            fecha: "11-05-2026",
+            hora: "10:00"
         })
             .then((id) => {
-                // Si nos devuelve un ID, es porque se guardó bien
+                // Si se resuelve con exito, debe devolver el id del turno
                 expect(id).toBeDefined();
             });
     });
 
     test("debería fallar si el médico no existe", () => {
+        // Le pasamos el formato de un turno correcto y datos NO validos
         return turnoService.createTurno({
-            matriculaMedico: "999999", // Le mandamos fruta con la matrícula
-            fecha: "11-05-2026",       // Las fechas bien para que Zod no rompa las bolas antes de tiempo
+            matriculaMedico: "999999", // La matricula no existe
+            fecha: "11-05-2026",
             hora: "10:00"
         })
             .then(
@@ -53,51 +52,49 @@ describe("TurnoService", () => {
                     throw new Error("No deberia haber pasado");
                 },
                 (error) => {
-                    // Acá tiene que saltar nuestro error custom, no el de Zod
+                    // Tiene que tirar MedicoNotFoundError
                     expect(error.name).toBe("MedicoNotFoundError");
                 }
             );
     });
 
     test("Deberia fallar si el turno no existe al buscar por ID", () => {
-        return turnoService.getTurnoById("999") // ID inventado
+        return turnoService.getTurnoById("999") // No existe el id
             .then(
                 () => {
                     throw new Error("No deberia haber pasado");
                 },
                 (error) => {
-                    // Nos tiene que decir que no encontró nada
+                    // Tiene que tirar TurnoNotFoundError
                     expect(error.name).toBe("TurnoNotFoundError");
                 }
             );
     });
 
     test("deberia devolver un turno existente", () => {
-        // Primero lo creamos para tener algo que buscar
         return turnoService.createTurno({
             matriculaMedico: "77001234",
             fecha: "11-05-2026",
             hora: "10:00"
         })
             .then((id) => {
-                // Lo vamos a ir a buscar a ver si está
+                // Lo creamos y automaticamente lo buscamos
                 return turnoService.getTurnoById(id);
             })
             .then((turno) => {
-                // Chequeamos que no venga vacío
+                // Tiene que devolver el turno
                 expect(turno).toBeDefined();
                 expect(turno.id).toBeDefined();
             });
     });
 
     test("deberia fallar al cancelar un turno que no existe", () => {
-        return turnoService.cancelTurno("999") // Le pasamos un ID cualquiera
+        return turnoService.cancelTurno("999") // No existe el id, por lo que debe tirar TurnoNotFoundError
             .then(
                 () => {
                     throw new Error("No deberia haber pasado");
                 },
                 (error) => {
-                    // Lo mismo de antes, nos tiene que rebotar
                     expect(error.name).toBe("TurnoNotFoundError");
                 }
             );
@@ -107,31 +104,30 @@ describe("TurnoService", () => {
         return turnoService.createTurno({
             matriculaMedico: "77001234",
             fecha: "11-05-2026",
-            hora: "11:00" // Cambiamos la hora para no chocar con el otro test
+            hora: "11:00"
         })
             .then((id) => {
-                // Lo damos de baja
+                // Lo creamos y automaticamente lo cancelamos
                 return turnoService.cancelTurno(id);
             })
             .then((turnoCanceladoId) => {
-                // Confirmamos que nos devuelva el ID del turno que se fletó
+                // Tiene que devolver el id del turno cancelado
                 expect(turnoCanceladoId).toBeDefined();
             });
     });
 
     test("debería fallar si intento cancelar con menos de 1 hora de anticipación", () => {
-        // Armamos una fecha apenitas en el futuro (30 min) para forzar el error de negocio
+        // Armamos una fechaFuturaCercana que es 30 minutos en el futuro
         const now = new Date();
         const fechaFuturaCercana = new Date(now.getTime() + 30 * 60000);
 
-        // Atajo tremendo: le clavamos el turno directo al array del repo.
-        // Hacemos esto para saltearnos a Zod y all el bardo, queremos probar SOLO la cancelación.
+        // Solo para el test, inyectamos un turno directo a turnoRepository con el formato que utiliza
         return turnoService.turnoRepository.createTurno({
             matriculaMedico: "77001234",
             fechaHora: fechaFuturaCercana
         })
             .then((turno) => {
-                // Intentamos darlo de baja, debería explotar
+                // Si lo cancelamos, debe tirar TurnoCancelationTimeError porque es menor a 1 hora
                 return turnoService.cancelTurno(turno.id);
             })
             .then(
@@ -139,7 +135,6 @@ describe("TurnoService", () => {
                     throw new Error("No deberia haber pasado");
                 },
                 (error) => {
-                    // Chequeamos que salte exactamente la validación del tiempo límite
                     expect(error.name).toBe("TurnoCancelationTimeError");
                 }
             );
