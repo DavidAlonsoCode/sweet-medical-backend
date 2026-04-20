@@ -118,8 +118,11 @@ class MedicoRepository {
                 }
 
                 this.medicos[medicoIndex] = {
-                    ...this.medicos[medicoIndex],
+                    ...this.medicos[medicoIndex], // Primero, toma todas las propiedades (claves y valores) del médico original y las "esparce" dentro de un nuevo objeto vacío.
                     ...payload
+                    /* Luego, toma todas las propiedades del objeto payload (los datos nuevos) y las
+                    esparce en ese mismo objeto (sobreescribe los valores de las mismas claves, si no existen las añade).
+                    */
                 };
 
                 resolve(this.medicos[medicoIndex]);

@@ -133,7 +133,7 @@ class TurnoService {
                 if (diffMinutes <= 60) { // Si faltan 60 minutos o menos
                     throw new TurnoCancelationTimeError(id, diffMinutes);
                 }
-                return this.turnoRepository.cancelTurno(id)
+                return this.turnoRepository.deleteTurnoById(id)
                     .then(canceledTurno => canceledTurno.id);
             });
     }
