@@ -80,7 +80,7 @@ class MedicoRepository {
                 };
 
                 this.medicos.push(newMedico);
-                resolve(newMedico); // Resolve the promise with the newly created doctor
+                resolve(newMedico);
             });
         });
     }

@@ -1,4 +1,5 @@
-import { MedicoAlreadyExistsError, MedicoMissingFieldsError, MedicoNotFoundError } from '../errors/medico.errors.js';
+import Medico from '../domain/Medico.js';
+import { MedicoAlreadyExistsError, MedicoNotFoundError } from '../errors/medico.errors.js';
 import MedicoRepository from '../repositories/medico.repository.js';
 
 class MedicoService {
@@ -11,22 +12,25 @@ class MedicoService {
 
 
     createMedico(payload) {
-        const requiredFields = ['matricula', 'usuario', 'nombre'];
-        const isMissingFields = requiredFields.some(field => !payload[field]);
-        // some devuelve true si un elemento del array cumple la condicion, en este caso si no existe un campo requerido
 
-        if (isMissingFields) {
-            return Promise.reject(new MedicoMissingFieldsError(payload));
-        }
+        return Promise.resolve()
+            .then(() => {
+                //El constructor de medico valida que tenga todos los campos, si no devuelve error MedicoMissingFieldsError
+                const nuevoMedico = new Medico(payload);
 
-        return this.medicoRepository.getMedicoByMatricula(payload.matricula)
-            .then(medico => {
-                return medico ? // medico ya existe?
-                    Promise.reject(new MedicoAlreadyExistsError(payload.matricula)) : //caso truthy --> error
-                    this.medicoRepository.createMedico(payload); //caso falsy --> crea el nuevo medico
+                //Si es valido, validar que no sea pre-existente y crearlo
+                return this.medicoRepository.getMedicoByMatricula(nuevoMedico.matricula)
+                    .then(medicoExistente => {
+                        if (medicoExistente) {
+                            return Promise.reject(new MedicoAlreadyExistsError(nuevoMedico.matricula));
+                        }
+
+                        // Instancia de dominio
+                        return this.medicoRepository.createMedico(nuevoMedico);
+                    });
             })
-            .then(medico => medico.id);
-            //si la promesa anterior se ejecuta con exito, sucede esto ultimo, es decir, se retorna el id.
+            .then(medicoGuardado => medicoGuardado.id);
+        //Si la promesa anterior se ejecuta con exito, sucede esto ultimo, es decir, se retorna el id
     }
 
 
@@ -41,8 +45,37 @@ class MedicoService {
 
 
     updateMedicoByMatricula(matricula, payload) {
-        return this.medicoRepository.updateMedicoByMatricula(matricula, payload || {})
-            .then(medico => this.validateMedicoExists(matricula, medico));
+        return this.medicoRepository.getMedicoByMatricula(matricula)
+            .then(medicoData => this.validateMedicoExists(matricula, medicoData))
+            .then(medicoData => {
+                //Instancia el dominio para poder usar las reglas de negocio
+                const medico = new Medico(medicoData);
+
+                //Validar la disponibilidad si es parte del update
+                if (payload.disponibilidades && Array.isArray(payload.disponibilidades)) {
+                    // Vaciamos la lista actual para que el dominio no detecte superposiciones con los horarios viejos
+                    medico.disponibilidades = [];
+                    payload.disponibilidades.forEach(disp => {
+                        medico.agregarDisponibilidad(disp.dia, disp.inicio, disp.fin);
+                    });
+                }
+
+                // Limitar que campos se pueden editar
+                const camposEditables = ['nombre', 'usuario', 'especialidades', 'sedes', 'practicas'];
+                camposEditables.forEach(campo => {
+
+                    // Solo actualizamos si el payload trajo ese campo
+                    if (payload[campo] !== undefined) {
+                        medico[campo] = payload[campo];
+                    }
+                });
+
+                //Re-validar
+                medico.validar();
+
+                //Almacenar si todo salio bien
+                return this.medicoRepository.updateMedicoByMatricula(matricula, medico);
+            });
     }
 
 
