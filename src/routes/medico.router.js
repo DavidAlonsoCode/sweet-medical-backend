@@ -6,6 +6,8 @@ const medicoController = MedicoController.instance();
 // express.Router() crea un paquete de rutas independiente (para no hacerlas todas en app.js)
 const router = express.Router();
 
+// FALTA SUMAR ZOD PARA VALIDAR JSON ANTES DE MANDARLO A CONTROLLER
+
 router.route('/medicos')
     .get((req, res, next) => medicoController.getMedicos(req, res, next))
     .post((req, res, next) => medicoController.createMedico(req, res, next));

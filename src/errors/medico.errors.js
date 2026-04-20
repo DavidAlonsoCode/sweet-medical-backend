@@ -25,9 +25,23 @@ class MedicoMissingFieldsError extends MedicoError {
     }
 }
 
+class DisponibilidadInvalidaError extends MedicoError {
+    constructor() {
+        super(400, "La hora de inicio debe ser anterior a la hora de fin.");
+    }
+}
+
+class DisponibilidadSuperpuestaError extends MedicoError {
+    constructor() {
+        super(409, "El médico ya tiene un bloque de disponibilidad que se superpone ese día.");
+    }
+}
+
 export {
     MedicoError,
     MedicoNotFoundError,
     MedicoAlreadyExistsError,
-    MedicoMissingFieldsError
+    MedicoMissingFieldsError,
+    DisponibilidadInvalidaError, // <--- Nueva
+    DisponibilidadSuperpuestaError // <--- Nueva
 };
