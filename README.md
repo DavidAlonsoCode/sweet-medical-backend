@@ -9,4 +9,6 @@ Para mergear las ramas a dev lo haremos con pull request, y de dev a main tambie
 - `dev`: Integración de funcionalidades.
 - `feature`: Ramas de desarrollo personal.
 
+![Flujo de trabajo](gitflow-ddswtp.png)
+
 [Enunciado](https://docs.google.com/document/d/1U5EYxgEFmlcIr6KldAwtHsrHBdGdVMfGUFunTRVTvwI/edit?usp=sharing)
