@@ -34,12 +34,13 @@ class TurnoController {
             .catch(error => res.status(error.statusCode || 400).json({ message: error.message }));
     }
 
+    /*
     getTurnosByMedicoMatricula(req, res, next) { // Se añade 'next' para consistencia.
         const { matriculaMedico } = req.params;
         return this.turnoService.getTurnosByMedicoMatricula(matriculaMedico)
             .then(turnos => res.status(200).json(turnos))
             .catch(error => res.status(error.statusCode || 400).json({ message: error.message }));
-    }
+    }*/
 
 
     static instance() {

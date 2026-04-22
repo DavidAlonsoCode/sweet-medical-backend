@@ -40,6 +40,7 @@ class TurnoRepository {
         });
     }
 
+    /*
     getTurnosByMedicoMatricula(matriculaMedico) {
         return new Promise((resolve) => {
             asincronico(() => {
@@ -47,7 +48,7 @@ class TurnoRepository {
                 resolve(medicosTurnos);
             });
         });
-    }
+    }*/
 
     deleteTurnoById(id) {
         return new Promise((resolve) => {

@@ -12,7 +12,7 @@ app.listen(PORT, HOST, () => {
     console.log(`\n--- Endpoints de Médicos ---`);
     console.log(`   GET    http://${HOST}:${PORT}/medicos`);
     console.log(`   GET    http://${HOST}:${PORT}/medicos/:matricula`);
-    console.log(`   GET    http://${HOST}:${PORT}/medicos/:matriculaMedico/turnos`);
+    //console.log(`   GET    http://${HOST}:${PORT}/medicos/:matriculaMedico/turnos`);
     console.log(`   POST   http://${HOST}:${PORT}/medicos`);
     console.log(`   PUT    http://${HOST}:${PORT}/medicos/:matricula`);
     console.log(`   DELETE http://${HOST}:${PORT}/medicos/:matricula`);
