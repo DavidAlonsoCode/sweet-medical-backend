@@ -129,7 +129,7 @@ class TurnoService {
                 const fechaHoraTurno = turno.fechaHora; // Ya es un objeto Date
                 const diffMs = fechaHoraTurno.getTime() - now.getTime();
                 const diffMinutes = Math.ceil(diffMs / (1000 * 60));
-                
+
                 if (diffMinutes <= 60) { // Si faltan 60 minutos o menos
                     throw new TurnoCancelationTimeError(id, diffMinutes);
                 }
@@ -138,9 +138,10 @@ class TurnoService {
             });
     }
 
+    /*
     getTurnosByMedicoMatricula(matriculaMedico) {
         return this.turnoRepository.getTurnosByMedicoMatricula(matriculaMedico);
-    }
+    }*/
 
     static instance() {
         this._instance ||= new this();
