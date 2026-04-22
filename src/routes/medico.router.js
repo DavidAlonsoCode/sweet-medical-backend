@@ -19,7 +19,11 @@ router.route('/:matricula')
     .put((req, res, next) => medicoController.updateMedicoByMatricula(req, res, next))
     .delete((req, res, next) => medicoController.deleteMedicoByMatricula(req, res, next));
 
+/* 
+no pertenece en medicos, tambien necesitamos ver turnos por paciente y vamos a estar repitiendo: medico/turnos , paciente/turnos, etc.
+tiene que estar en turnos como un query param ver por paciente, medico, etc.
 router.route('/:matriculaMedico/turnos') // Cambiado a /medicos/:matriculaMedico/turnos para que sea mas RESTful
     .get((req, res, next) => turnoController.getTurnosByMedicoMatricula(req, res, next));
+    */
 
 export default router;
