@@ -4,6 +4,8 @@ import {
     DisponibilidadSuperpuestaError
 } from '../errors/medico.errors.js';
 
+const diasSemana = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+
 class Medico {
     // Recibir los datos del JSON
     constructor({ usuario, matricula, nombre, especialidades = [], practicas = [], sedes = [], disponibilidades = [] }) {
@@ -15,9 +17,7 @@ class Medico {
         this.sedes = sedes;
 
         this.disponibilidades = [];
-        // Verificamos que exista y que sea efectivamente un array
         if (disponibilidades && Array.isArray(disponibilidades)) {
-            // Recorremos cada franja horaria que vino en el payload
             disponibilidades.forEach(disp => {
                 this.agregarDisponibilidad(disp.dia, disp.inicio, disp.fin);
             });
@@ -56,10 +56,13 @@ class Medico {
         this.disponibilidades.push({ dia, inicio, fin });
     }
 
-    estaDisponible(dia, horaConsultada) {
+    estaDisponible(fechaHora) {
+        const diaSemana = diasSemana[fechaHora.getDay()];
+        const horaConsultada = fechaHora.toTimeString().substring(0, 5); // Formato "HH:mm"
+
         // Para validar alta de turno
         return this.disponibilidades.some(disp => {
-            return disp.dia === dia && horaConsultada >= disp.inicio && horaConsultada < disp.fin;
+            return disp.dia === diaSemana && horaConsultada >= disp.inicio && horaConsultada < disp.fin;
         });
     }
 }
