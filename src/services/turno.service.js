@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { MedicoNotFoundError } from '../errors/medico.errors.js';
-import { MedicoNoDisponibleError, TurnoCancelationTimeError, TurnoNotFoundError } from '../errors/turno.errors.js'; // Se eliminó TurnoMissingFieldsError ya que Zod lo maneja
+import { MedicoNoDisponibleError, TurnoCancelationTimeError, TurnoNotFoundError, TurnoValidationError } from '../errors/turno.errors.js'; // Se eliminó TurnoMissingFieldsError ya que Zod lo maneja
 import MedicoRepository from '../repositories/medico.repository.js';
 import TurnoRepository from '../repositories/turno.repository.js';
 
@@ -41,19 +41,19 @@ class TurnoService {
                 message: "La fecha del turno no puede ser anterior al día actual.",
                 path: ['fecha'], // Asociar el error al campo 'fecha'
             });
-        }
-
-        // Validar que la fecha y hora combinadas no sean anteriores al momento actual
-        const [day, month, year] = data.fecha.split('-').map(Number);
-        const [hours, minutes] = data.hora.split(':').map(Number);
-        const fechaHoraTurno = new Date(year, month - 1, day, hours, minutes);
-
-        if (fechaHoraTurno <= new Date()) {
-            ctx.addIssue({
-                code: z.ZodIssueCode.custom,
-                message: "La hora del turno no puede ser anterior al momento actual.",
-                path: ['hora'], // Asociar el error al campo 'hora'
-            });
+        } else {
+            // Validar que la fecha y hora combinadas no sean anteriores al momento actual
+            const [day, month, year] = data.fecha.split('-').map(Number);
+            const [hours, minutes] = data.hora.split(':').map(Number);
+            const fechaHoraTurno = new Date(year, month - 1, day, hours, minutes);
+    
+            if (fechaHoraTurno <= new Date()) {
+                ctx.addIssue({
+                    code: z.ZodIssueCode.custom,
+                    message: "La hora del turno no puede ser anterior al momento actual.",
+                    path: ['hora'], // Asociar el error al campo 'hora'
+                });
+            }
         }
     });
 
@@ -62,7 +62,7 @@ class TurnoService {
         try {
             TurnoService.createTurnoSchema.parse(payload);
         } catch (error) {
-            return Promise.reject(error);
+            return Promise.reject(new TurnoValidationError(error.issues));
         }
         const { matriculaMedico, fecha, hora } = payload;
         // Ajustar la construcción de fechaHoraTurno para el formato DD-MM-AAAA

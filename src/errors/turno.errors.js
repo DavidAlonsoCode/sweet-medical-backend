@@ -12,6 +12,14 @@ class TurnoMissingFieldsError extends TurnoError {
     }
 }
 
+class TurnoValidationError extends TurnoError {
+    constructor(issues) {
+        const messages = issues.map(issue => issue.message).join(' ');
+        super(`${messages}`, 400);
+        this.issues = issues;
+    }
+}
+
 class MedicoNoDisponibleError extends TurnoError {
     constructor(matricula, fechaHora) {
         super(`El médico con matrícula ${matricula} no se encuentra disponible en la fecha y hora ${fechaHora}.`);
@@ -35,5 +43,4 @@ class TurnoCancelationTimeError extends TurnoError {
     }
 }
 
-export { MedicoNoDisponibleError, TurnoCancelationTimeError, TurnoError, TurnoMissingFieldsError, TurnoNotFoundError };
-
+export { MedicoNoDisponibleError, TurnoCancelationTimeError, TurnoError, TurnoMissingFieldsError, TurnoNotFoundError, TurnoValidationError };
