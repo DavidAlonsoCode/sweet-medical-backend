@@ -20,8 +20,8 @@ describe("TurnoService", () => {
                     throw new Error("No deberia haber pasado");
                 },
                 (error) => {
-                    // Si la promise devolvió un error, tiene que ser de ZodError
-                    expect(error.name).toBe("ZodError");
+                    // Si la promise devolvió un error, tiene que ser de TurnoValidationError
+                    expect(error.name).toBe("TurnoValidationError");
                     expect(error.issues).toHaveLength(3);
                 }
             );
