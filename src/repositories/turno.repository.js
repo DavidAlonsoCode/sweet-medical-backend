@@ -8,12 +8,12 @@ class TurnoRepository {
         this.nextId = 0; // Se inicializa en 0 para que al usar ++this.nextId el próximo sea "1"
     }
 
-    createTurno(payload) {
+    createTurno(turnoData) {
         return new Promise((resolve) => {
             asincronico(() => {
                 const newTurno = {
                     id: String(++this.nextId),
-                    ...payload, // Incluye matriculaMedico y fechaHora del payload
+                    ...turnoData, // Incluye matriculaMedico y fechaHora del turnoData
                     estado: 'RESERVADO' // Estado inicial segun el enunciado
                 };
                 this.turnos.push(newTurno);
