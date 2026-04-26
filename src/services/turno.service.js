@@ -1,19 +1,15 @@
 import { z } from 'zod';
-import { MedicoNotFoundError } from '../errors/medico.errors.js';
 import { MedicoNoDisponibleError, TurnoCancelationTimeError, TurnoNotFoundError, TurnoValidationError } from '../errors/turno.errors.js'; // Se eliminó TurnoMissingFieldsError ya que Zod lo maneja
-import MedicoRepository from '../repositories/medico.repository.js';
 import TurnoRepository from '../repositories/turno.repository.js';
-
-// Helper para obtener el nombre del día de la semana a partir de un objeto Date, alineado con Date.prototype.getDay()
-const diasSemana = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+import MedicoService from './medico.service.js';
 
 class TurnoService {
     constructor({
         turnoRepository = TurnoRepository.instance(),
-        medicoRepository = MedicoRepository.instance()
+        medicoService = MedicoService.instance()
     } = {}) {
         this.turnoRepository = turnoRepository;
-        this.medicoRepository = medicoRepository;
+        this.medicoService = medicoService;
     }
 
     // Define el esquema de Zod para la creación de un turno
@@ -57,36 +53,26 @@ class TurnoService {
         }
     });
 
-    createTurno(payload) {
-        // 1. Validar el payload usando Zod
+    createTurno(turnoData) {
+        // 1. Validar el turnoData usando Zod
         try {
-            TurnoService.createTurnoSchema.parse(payload);
+            TurnoService.createTurnoSchema.parse(turnoData);
         } catch (error) {
             return Promise.reject(new TurnoValidationError(error.issues));
         }
-        const { matriculaMedico, fecha, hora } = payload;
+        const { matriculaMedico, fecha, hora } = turnoData;
+        
         // Ajustar la construcción de fechaHoraTurno para el formato DD-MM-AAAA
         const [day, month, year] = fecha.split('-').map(Number);
         const [hours, minutes] = hora.split(':').map(Number);
-        // El mes en el constructor de Date es 0-indexed
         const fechaHoraTurno = new Date(year, month - 1, day, hours, minutes);
 
         // 2. Buscar al médico por su matrícula
-        return this.medicoRepository.getMedicoByMatricula(matriculaMedico)
-            .then(medico => {
-                if (!medico) {
-                    throw new MedicoNotFoundError(matriculaMedico);
-                }
-
-                // 3. Validar la disponibilidad del médico
-                const diaSemanaTurno = diasSemana[fechaHoraTurno.getDay()];
-                const horaTurno = fechaHoraTurno.toTimeString().substring(0, 5); // Formato "HH:mm"
-
-                const tieneDisponibilidad = medico.disponibilidades.some(disp => {
-                    return disp.dia === diaSemanaTurno && horaTurno >= disp.inicio && horaTurno < disp.fin;
-                });
-
-                if (!tieneDisponibilidad) {
+        return this.medicoService.getMedicoByMatricula(matriculaMedico)
+            .then(medico => { 
+                
+                // 3. Validar la disponibilidad del médico pasándole la fecha completa
+                if (!medico.estaDisponible(fechaHoraTurno)) {
                     throw new MedicoNoDisponibleError(matriculaMedico, fechaHoraTurno.toLocaleString());
                 }
 

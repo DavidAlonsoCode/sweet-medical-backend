@@ -71,12 +71,12 @@ class MedicoRepository {
 
 
     // C.reate
-    createMedico(payload) {
+    createMedico(medicoData) {
         return new Promise((resolve) => {
             asincronico(() => {
                 const newMedico = {
                     id: String(++this.nextId),
-                    ...payload
+                    ...medicoData
                 };
 
                 this.medicos.push(newMedico);
@@ -108,21 +108,18 @@ class MedicoRepository {
     }
 
     // U.pdate
-    updateMedicoByMatricula(matricula, payload) {
+    updateMedicoByMatricula(matricula, medicoUpdateData) {
         return new Promise((resolve) => {
             asincronico(() => {
                 const medicoIndex = this.medicos.findIndex(medico => medico.matricula === matricula);
 
                 if (medicoIndex === -1) {
-                    return resolve(null); // Resolve with null so the Service knows it wasn't found
+                    return resolve(null);
                 }
 
                 this.medicos[medicoIndex] = {
-                    ...this.medicos[medicoIndex], // Primero, toma todas las propiedades (claves y valores) del médico original y las "esparce" dentro de un nuevo objeto vacío.
-                    ...payload
-                    /* Luego, toma todas las propiedades del objeto payload (los datos nuevos) y las
-                    esparce en ese mismo objeto (sobreescribe los valores de las mismas claves, si no existen las añade).
-                    */
+                    ...this.medicos[medicoIndex],
+                    ...medicoUpdateData
                 };
 
                 resolve(this.medicos[medicoIndex]);

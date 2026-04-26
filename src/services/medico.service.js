@@ -11,12 +11,12 @@ class MedicoService {
     }
 
 
-    createMedico(payload) {
+    createMedico(medicoData) {
 
         return Promise.resolve()
             .then(() => {
                 //El constructor de medico valida que tenga todos los campos, si no devuelve error MedicoMissingFieldsError
-                const nuevoMedico = new Medico(payload);
+                const nuevoMedico = new Medico(medicoData);
 
                 //Si es valido, validar que no sea pre-existente y crearlo
                 return this.medicoRepository.getMedicoByMatricula(nuevoMedico.matricula)
@@ -40,11 +40,12 @@ class MedicoService {
 
     getMedicoByMatricula(matricula) {
         return this.medicoRepository.getMedicoByMatricula(matricula)
-            .then(medico => this.validateMedicoExists(matricula, medico));
+            .then(medicoData => this.validateMedicoExists(matricula, medicoData))
+            .then(medicoData => new Medico(medicoData));
     }
 
 
-    updateMedicoByMatricula(matricula, payload) {
+    updateMedicoByMatricula(matricula, medicoUpdateData) {
         return this.medicoRepository.getMedicoByMatricula(matricula)
             .then(medicoData => this.validateMedicoExists(matricula, medicoData))
             .then(medicoData => {
@@ -52,10 +53,10 @@ class MedicoService {
                 const medico = new Medico(medicoData);
 
                 //Validar la disponibilidad si es parte del update
-                if (payload.disponibilidades && Array.isArray(payload.disponibilidades)) {
+                if (medicoUpdateData.disponibilidades && Array.isArray(medicoUpdateData.disponibilidades)) {
                     // Vaciamos la lista actual para que el dominio no detecte superposiciones con los horarios viejos
                     medico.disponibilidades = [];
-                    payload.disponibilidades.forEach(disp => {
+                    medicoUpdateData.disponibilidades.forEach(disp => {
                         medico.agregarDisponibilidad(disp.dia, disp.inicio, disp.fin);
                     });
                 }
@@ -64,9 +65,9 @@ class MedicoService {
                 const camposEditables = ['nombre', 'usuario', 'especialidades', 'sedes', 'practicas'];
                 camposEditables.forEach(campo => {
 
-                    // Solo actualizamos si el payload trajo ese campo
-                    if (payload[campo] !== undefined) {
-                        medico[campo] = payload[campo];
+                    // Solo actualizamos si los nuevos datos trajeron ese campo
+                    if (medicoUpdateData[campo] !== undefined) {
+                        medico[campo] = medicoUpdateData[campo];
                     }
                 });
 

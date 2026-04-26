@@ -19,8 +19,8 @@ class MedicoAlreadyExistsError extends MedicoError {
 }
 
 class MedicoMissingFieldsError extends MedicoError {
-    constructor(payload) {
-        const fields = ['matricula', 'usuario', 'nombre'].filter(field => !payload[field]);
+    constructor(medicoData) {
+        const fields = ['matricula', 'usuario', 'nombre'].filter(field => !medicoData[field]);
         super(400, `Faltan campos requeridos: ${fields.join(', ')}.`);
     }
 }
