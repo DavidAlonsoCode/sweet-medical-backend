@@ -1,8 +1,9 @@
 import TurnoRepository from '../repositories/turno.repository.js';
 import MedicoService from './medico.service.js';
 import medicoAvailable from "../validators/medicoAvailable.js";
-import turnoExists from "../validators/turnoExists.js";
+import { turnoExists } from "../validators/turnoExists.js";
 import { verifyCancelTime } from "../validators/turnoVerifyCancelTime.js";
+import { medicoHasTurno } from "../validators/medicoHasTurno.js";
 
 class TurnoService {
     constructor({
@@ -24,7 +25,9 @@ class TurnoService {
 
         // 2. Buscar al médico por su matrícula
         return this.medicoService.getMedicoByMatricula(matriculaMedico)
-            .then(medico => medicoAvailable(medico, fechaHoraTurno))
+            .then(medico => medicoAvailable(medico, fechaHoraTurno)) // valida si el medico esta disponible
+            .then(() => this.turnoRepository.getTurnosByMedicoMatricula(matriculaMedico))
+            .then(turnosMedico => medicoHasTurno(turnosMedico, fechaHoraTurno)) // valida si el medico ya tiene un turno en esa fecha y hora
             .then(() => {
                 // Si todas las validaciones son exitosas, creamos el turno
                 const turnoDataToStore = {

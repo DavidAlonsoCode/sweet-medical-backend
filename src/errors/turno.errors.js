@@ -43,4 +43,10 @@ class TurnoCancelationTimeError extends TurnoError {
     }
 }
 
-export { MedicoNoDisponibleError, TurnoCancelationTimeError, TurnoError, TurnoMissingFieldsError, TurnoNotFoundError, TurnoValidationError };
+class TurnoDuplicatedError extends TurnoError {
+    constructor(fechaHora) {
+        super(`El médico ya tiene un turno asignado para la fecha y hora: ${fechaHora.toLocaleString()}`, 409);
+    }
+}
+
+export { MedicoNoDisponibleError, TurnoCancelationTimeError, TurnoError, TurnoMissingFieldsError, TurnoNotFoundError, TurnoValidationError, TurnoDuplicatedError };
