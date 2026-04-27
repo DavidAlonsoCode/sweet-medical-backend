@@ -1,6 +1,6 @@
 import { TurnoCancelationTimeError } from "../errors/turno.errors.js";
 
-export function verifyCancelTime(turno) {
+export function verifyCancelTime(turno, id) {
     // Validar la regla de negocio: "no debería poder cancelarse a una hora del turno"
     const now = new Date();
     const fechaHoraTurno = turno.fechaHora; // Ya es un objeto Date

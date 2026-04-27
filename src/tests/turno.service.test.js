@@ -11,7 +11,7 @@ describe("TurnoService", () => {
         turnoService.turnoRepository.nextId = 0;
     });
 
-    test("debería fallar si faltan campos", () => {
+/*    test("debería fallar si faltan campos", () => {
         // El objetivo es que Zod tire error
         return turnoService.createTurno({})
             .then(
@@ -26,6 +26,7 @@ describe("TurnoService", () => {
                 }
             );
     });
+    Se comenta este bloque porque turnoService ya no realiza esta validacion*/
 
     test("debería crear un turno correctamente", () => {
         // Le pasamos el formato de un turno correcto y datos validos

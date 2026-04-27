@@ -53,7 +53,7 @@ class TurnoService {
                 if (turno.estado === 'CANCELADO') {
                     return Promise.resolve(turno.id); // Ya estaba cancelado, no hacemos nada más
                 }
-                verifyCancelTime(turno) // verifica que se pueda cancelar todavia
+                verifyCancelTime(turno, id) // verifica que se pueda cancelar todavia
                 return this.turnoRepository.deleteTurnoById(id)
             })
             .then(canceledTurno => canceledTurno.id);
