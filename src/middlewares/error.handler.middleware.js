@@ -20,7 +20,7 @@ function errorHandler(error, _req, res, next) {
     }
     //Error en turno
     if (error instanceof TurnoError) {
-        return res.status(error.status).json({
+        return res.status(error.statusCode).json({
             message: error.message
         });
     }
