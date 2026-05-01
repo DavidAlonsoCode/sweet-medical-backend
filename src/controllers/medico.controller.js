@@ -40,6 +40,32 @@ class MedicoController {
       .catch(next);
   }
 
+
+  getDisponibilidades(req, res, next) {
+    return this.medicoService.getDisponibilidadesByMatricula(req.params.matricula)
+      .then((disponibilidades) => res.status(200).json(disponibilidades))
+      .catch(next);
+  }
+
+  addDisponibilidad(req, res, next) {
+    return this.medicoService.addDisponibilidadToMedico(req.params.matricula, req.body)
+      .then((idDisp) => res.status(201).json({ id: idDisp }))
+      .catch(next);
+  }
+
+  updateDisponibilidad(req, res, next) {
+    return this.medicoService.updateDisponibilidad(req.params.matricula, req.params.idDisp, req.body)
+      .then(() => res.status(204).send())
+      .catch(next);
+  }
+
+  deleteDisponibilidad(req, res, next) {
+    return this.medicoService.deleteDisponibilidad(req.params.matricula, req.params.idDisp)
+      .then(() => res.status(204).send())
+      .catch(next);
+  }
+
+
   static instance() {
     this._instance ||= new this();
     return this._instance;

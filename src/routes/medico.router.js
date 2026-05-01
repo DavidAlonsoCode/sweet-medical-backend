@@ -27,9 +27,13 @@ router
   );
 
 router
-  .route("/:matriculaMedico/turnos")
-  .get((req, res, next) =>
-    turnoController.getTurnosByMedicoMatricula(req, res, next),
-  );
+  .route("/:matricula/disponibilidades")
+  .get((req, res, next) => medicoController.getDisponibilidades(req, res, next))
+  .post((req, res, next) => medicoController.addDisponibilidad(req, res, next));
+
+router
+  .route("/:matricula/disponibilidades/:idDisp")
+  .put((req, res, next) => medicoController.updateDisponibilidad(req, res, next))
+  .delete((req, res, next) => medicoController.deleteDisponibilidad(req, res, next));
 
 export default router;
