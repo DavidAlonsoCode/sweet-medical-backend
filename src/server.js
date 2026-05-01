@@ -16,6 +16,7 @@ app.listen(PORT, HOST, () => {
   console.log(`   POST   http://${HOST}:${PORT}/medicos`);
   console.log(`   PUT    http://${HOST}:${PORT}/medicos/:matricula`);
   console.log(`   DELETE http://${HOST}:${PORT}/medicos/:matricula`);
+
   console.log(`\n--- Endpoints de Disponibilidades ---`);
   console.log(`   GET    http://${HOST}:${PORT}/medicos/:matricula/disponibilidades`);
   console.log(`   POST    http://${HOST}:${PORT}/medicos/:matricula/disponibilidades`);
@@ -27,4 +28,11 @@ app.listen(PORT, HOST, () => {
   console.log(`   GET    http://${HOST}:${PORT}/turnos/:id`);
   console.log(`   POST   http://${HOST}:${PORT}/turnos`);
   console.log(`   DELETE http://${HOST}:${PORT}/turnos/:id`);
+
+    console.log(`\n--- Endpoints de Pacientes ---`);
+    console.log(`   GET    http://${HOST}:${PORT}/pacientes`);
+    console.log(`   GET    http://${HOST}:${PORT}/pacientes/:dni`);
+    console.log(`   POST   http://${HOST}:${PORT}/pacientes`);
+    console.log(`   PUT    http://${HOST}:${PORT}/pacientes/:dni`);
+    console.log(`   DELETE http://${HOST}:${PORT}/pacientes/:dni`);
 });
