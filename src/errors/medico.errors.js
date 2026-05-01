@@ -33,6 +33,12 @@ class DisponibilidadInvalidaError extends MedicoError {
   }
 }
 
+class DisponibilidadNoEncontradaError extends MedicoError {
+  constructor(id) {
+    super(404, `Disponibilidad ${id} no encontrada`);
+  }
+}
+
 class DisponibilidadSuperpuestaError extends MedicoError {
   constructor() {
     super(
@@ -48,5 +54,6 @@ export {
   MedicoAlreadyExistsError,
   MedicoMissingFieldsError,
   DisponibilidadInvalidaError,
+  DisponibilidadNoEncontradaError,
   DisponibilidadSuperpuestaError,
 };
