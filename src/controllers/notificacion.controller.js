@@ -1,4 +1,5 @@
 import NotificacionService from "../services/notificacion.service.js";
+import { createNotificacionSchema } from "../validators/notificacionSchema.js";
 
 class NotificacionController {
   constructor({ notificacionService = NotificacionService.instance() } = {}) {
@@ -6,11 +7,22 @@ class NotificacionController {
   }
 
   createNotificacion(req, res, next) {
-    return this.notificacionService
-      .createNotificacion(req.body)
-      .then((id) => res.status(201).json({ id }))
-      .catch(next);
+  const result = createNotificacionSchema.safeParse(req.body);
+  if (!result.success) {
+    return res.status(400).json({
+      error: result.error.issues.map(e =>
+        e.code === "invalid_type"
+          ? `El campo ${e.path[0]} es obligatorio.`
+          : e.message
+      ),
+    });
   }
+  
+  return this.notificacionService
+    .createNotificacion(result.data)
+    .then((id) => res.status(201).json({ id }))
+    .catch(next);
+}
 
   getNotificacionesSinLeer(req, res, next) {
     return this.notificacionService
