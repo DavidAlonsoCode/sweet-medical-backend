@@ -1,5 +1,6 @@
 import { MedicoError } from "../errors/medico.errors.js";
 import { TurnoError } from "../errors/turno.errors.js";
+import { PacienteError } from "../errors/paciente.errors.js";
 
 function errorHandler(error, _req, res, next) {
   console.error(error);
@@ -22,6 +23,12 @@ function errorHandler(error, _req, res, next) {
     return res.status(error.statusCode).json({
       message: error.message,
     });
+  }
+  //Error en paciente
+  if (error instanceof PacienteError) {
+      return res.status(error.status).json({
+          message: error.message
+      });
   }
   //Error generico
   if (error instanceof Error) {

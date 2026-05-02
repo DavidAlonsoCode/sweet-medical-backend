@@ -32,9 +32,20 @@ class PacienteMissingFieldsError extends PacienteError {
     }
 }
 
+
+class PacienteValidationError extends PacienteError {
+    constructor(issues) {
+        // Zod devuelve un array de issues, los juntamos todos en un string
+        const messages = issues.map((issue) => issue.message).join(" | ");
+        super(400, `Error de validación: ${messages}`);
+        this.issues = issues;
+    }
+}
+
 export {
     PacienteError,
     PacienteNotFoundError,
     PacienteAlreadyExistsError,
-    PacienteMissingFieldsError
+    PacienteMissingFieldsError,
+    PacienteValidationError
 };
