@@ -31,6 +31,7 @@ app.listen(PORT, HOST, () => {
 
   console.log(`\n--- Endpoints de Pacientes ---`);
   console.log(`   GET    http://${HOST}:${PORT}/pacientes`);
+  console.log(`   GET    http://${HOST}:${PORT}/pacientes?page=1&limit=10`);
   console.log(`   GET    http://${HOST}:${PORT}/pacientes/:dni`);
   console.log(`   POST   http://${HOST}:${PORT}/pacientes`);
   console.log(`   PUT    http://${HOST}:${PORT}/pacientes/:dni`);

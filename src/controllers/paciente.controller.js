@@ -15,9 +15,13 @@ class PacienteController {
 
     // Pide todos los pacientes al servicio y los devuelve como JSON.
     getPacientes(req, res, next) {
+        // Sacamos los query params. Si no vienen, usamos 1 y 10 por defecto.
+        const page = parseInt(req.query.page) || 1;  // tambien los hacemos Int, porque son Strings
+        const limit = parseInt(req.query.limit) || 10;
+
         return this.pacienteService
-            .getPacientes()
-            .then((pacientes) => res.status(200).json(pacientes))
+            .getPacientes(page, limit) // Le pasamos los números al service
+            .then((resultado) => res.status(200).json(resultado))
             .catch(next);
     }
 

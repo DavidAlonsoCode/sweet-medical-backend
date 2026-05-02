@@ -59,9 +59,9 @@ class PacienteService {
             .then((pacienteGuardado) => pacienteGuardado.id);
     }
 
-    // Simplemente le pide todos los pacientes al repositorio.
-    getPacientes() {
-        return this.pacienteRepository.getAllPacientes();
+    // Simplemente le pide todos los pacientes al repositorio, teniendo en cuenta la paginacion.
+    getPacientes(page, limit) {
+        return this.pacienteRepository.getAllPacientes(page, limit);
     }
 
     // Busca un paciente y, si lo encuentra, lo devuelve como un objeto de dominio.

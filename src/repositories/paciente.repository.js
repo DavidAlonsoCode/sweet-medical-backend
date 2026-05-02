@@ -17,9 +17,90 @@ class PacienteRepository {
                 nombre: "Maria Gomez",
                 obraSocial: "Swiss Medical",
                 plan: "SMG20"
+            },
+            {
+                id: "3",
+                usuario: "lmartinez",
+                dni: "38765432",
+                nombre: "Lucas Martinez",
+                obraSocial: "Galeno",
+                plan: "220"
+            },
+            {
+                id: "4",
+                usuario: "srodriguez",
+                dni: "42111222",
+                nombre: "Sofia Rodriguez",
+                obraSocial: "Sancor Salud",
+                plan: "1000B"
+            },
+            {
+                id: "5",
+                usuario: "msilva",
+                dni: "31555666",
+                nombre: "Matias Silva",
+                obraSocial: "OSDE",
+                plan: "310"
+            },
+            {
+                id: "6",
+                usuario: "ctorres",
+                dni: "39888999",
+                nombre: "Camila Torres",
+                obraSocial: "Medife",
+                plan: "Plata"
+            },
+            {
+                id: "7",
+                usuario: "fnavarro",
+                dni: "28444555",
+                nombre: "Facundo Navarro",
+                obraSocial: "OSECAC",
+                plan: "Basico"
+            },
+            {
+                id: "8",
+                usuario: "vcastillo",
+                dni: "41234567",
+                nombre: "Valentina Castillo",
+                obraSocial: "Swiss Medical",
+                plan: "SMG30"
+            },
+            {
+                id: "9",
+                usuario: "jromero",
+                dni: "33666777",
+                nombre: "Joaquin Romero",
+                obraSocial: "Galeno",
+                plan: "330"
+            },
+            {
+                id: "10",
+                usuario: "mfernandez",
+                dni: "45999000",
+                nombre: "Martina Fernandez",
+                obraSocial: "OSDE",
+                plan: "410"
+            },
+            {
+                id: "11",
+                usuario: "drojas",
+                dni: "29123888",
+                nombre: "Diego Rojas",
+                obraSocial: "IOMA",
+                plan: "Obligatorio"
+            },
+            {
+                id: "12",
+                usuario: "lalonso",
+                dni: "37456123",
+                nombre: "Lucia Alonso",
+                obraSocial: "Sancor Salud",
+                plan: "3000"
             }
         ];
-        this.nextId = 2;
+
+        this.nextId = 12;
     }
 
     // Guarda un nuevo paciente en el array.
@@ -37,6 +118,31 @@ class PacienteRepository {
     }
 
     // Devuelve la lista completa de pacientes.
+    getAllPacientes(page, limit) {
+        return new Promise((resolve) => {
+            asincronico(() => {
+                // Pasaje de pagina a indice del array (de pacientes)
+                const startIndex = (page - 1) * limit;
+                const endIndex = page * limit;
+
+                // Recortamos el array original
+                const pacientesPaginados = this.pacientes.slice(startIndex, endIndex);
+
+                // Devolvemos un objeto armado con los datos y la info de la página
+                resolve({
+                    data: pacientesPaginados,
+                    meta: {
+                        totalItems: this.pacientes.length,
+                        itemsPerPage: limit,
+                        currentPage: page,
+                        totalPages: Math.ceil(this.pacientes.length / limit) // Redondea para arriba
+                    }
+                });
+            });
+        });
+    }
+    // CUANDO NO HABIA PAGINACION
+    /*
     getAllPacientes() {
         return new Promise((resolve) => {
             asincronico(() => {
@@ -44,7 +150,7 @@ class PacienteRepository {
             });
         });
     }
-
+    */
     // Busca un paciente por su DNI en el array.
     getPacienteByDni(dni) {
         return new Promise((resolve) => {
