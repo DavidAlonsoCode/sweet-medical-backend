@@ -3,8 +3,8 @@ import PacienteRepository from "../repositories/paciente.repository.js";
 import { PacienteNotFoundError, PacienteAlreadyExistsError } from "../errors/paciente.errors.js";
 
 /*
- Decide si all está en orden antes de mandar a guardar algo.
- No sabe de HTTP, solo de la lógica de "pacientes".
+ Decide si t.odo está en orden antes de mandar a guardar algo.
+ Solo sabe de la lógica de "pacientes".
 */
 
 // Funciones para validar si un paciente existe o no.
@@ -14,7 +14,7 @@ const pacienteExists = (dni, paciente) => {
 };
 
 const pacienteNotExists = (dni, paciente) => {
-    return paciente ? Promise.reject(new PacienteAlreadyExistsError(dni)) : Promise.resolve();
+    return paciente ? Promise.reject(new PacienteAlreadyExistsError(dni)) : Promise.resolve(); // Podria ir en un validator
 };
 
 class PacienteService {
@@ -24,19 +24,38 @@ class PacienteService {
 
     // Lógica para crear un paciente.
     createPaciente(pacienteData) {
+
+        // Promise.resolve() genera una promesa que ya nace cumplida.
+        // "PROMESA A".
         return Promise.resolve()
+
+            // Este .then() ataja la "PROMESA A".
+            // y crea automáticamente una PROMESA B
+            // que envuelve al bloque de código de adentro.
             .then(() => {
-                //  Crea un objeto de dominio Paciente. Si faltan campos, falla.
                 const nuevoPaciente = new Paciente(pacienteData);
 
-                // Verifica que no exista ya un paciente con ese DNI.
-                return this.pacienteRepository
-                    .getPacienteByDni(nuevoPaciente.dni)
+
+                // Al poner "return" acá, le estamos diciendo a la PROMESA B: "Che, no te des por terminada hasta que esta cadena interna termine".
+                // "getPacienteByDni" devuelve la PROMESA C.
+                return this.pacienteRepository.getPacienteByDni(nuevoPaciente.dni)
+
+                    // Este .then() ataja la PROMESA C. Llama a pacienteNotExists(),
+                    // la cual hace su validación y escupe la PROMESA D
+                    // (se rechaza si el DNI ya existe, se resuelve si está OK).
                     .then((paciente) => pacienteNotExists(nuevoPaciente.dni, paciente))
-                    // 3. Si OK, le pide al repositorio que lo guarde.
+
+                    // Este .then() ataja la PROMESA D. Llama a createPaciente() en el
+                    // repo, que guarda el dato en memoria y devuelve la PROMESA E
+                    // (que trae el objeto del paciente ya guardado).
                     .then(() => this.pacienteRepository.createPaciente(nuevoPaciente));
             })
-            // 4. Devuelve solo el ID del paciente creado.
+
+            // Como pusimos el "return" al llamar "getPacienteByDni", este último .then() de acá
+            // abajo ataja directamente el resultado de la PROMESA E.
+            // Recibe el "pacienteGuardado", le saca el ".id", y lo retorna.
+            // Al retornar ese ID (que es un string), este .then() lo
+            // envuelve y crea la última promesa de la cadena: la PROMESA F.
             .then((pacienteGuardado) => pacienteGuardado.id);
     }
 

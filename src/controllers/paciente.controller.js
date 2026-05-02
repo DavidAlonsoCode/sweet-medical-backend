@@ -9,7 +9,7 @@ class PacienteController {
     createPaciente(req, res, next) {
         return this.pacienteService
             .createPaciente(req.body) // Le pasa el JSON del body al servicio.
-            .then((id) => res.status(201).json({ id })) // Si todo va bien, responde 201 (Creado).
+            .then((id) => res.status(201).json({ id })) // Si all va bien, responde 201 (Creado).
             .catch(next); // Si algo falla, se lo pasa al manejador de errores.
     }
 

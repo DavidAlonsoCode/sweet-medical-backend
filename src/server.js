@@ -29,10 +29,10 @@ app.listen(PORT, HOST, () => {
   console.log(`   POST   http://${HOST}:${PORT}/turnos`);
   console.log(`   DELETE http://${HOST}:${PORT}/turnos/:id`);
 
-    console.log(`\n--- Endpoints de Pacientes ---`);
-    console.log(`   GET    http://${HOST}:${PORT}/pacientes`);
-    console.log(`   GET    http://${HOST}:${PORT}/pacientes/:dni`);
-    console.log(`   POST   http://${HOST}:${PORT}/pacientes`);
-    console.log(`   PUT    http://${HOST}:${PORT}/pacientes/:dni`);
-    console.log(`   DELETE http://${HOST}:${PORT}/pacientes/:dni`);
+  console.log(`\n--- Endpoints de Pacientes ---`);
+  console.log(`   GET    http://${HOST}:${PORT}/pacientes`);
+  console.log(`   GET    http://${HOST}:${PORT}/pacientes/:dni`);
+  console.log(`   POST   http://${HOST}:${PORT}/pacientes`);
+  console.log(`   PUT    http://${HOST}:${PORT}/pacientes/:dni`);
+  console.log(`   DELETE http://${HOST}:${PORT}/pacientes/:dni`);
 });
