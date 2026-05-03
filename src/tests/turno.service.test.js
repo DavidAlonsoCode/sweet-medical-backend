@@ -8,6 +8,15 @@ describe("TurnoService", () => {
     turnoService = TurnoService.instance();
     turnoService.turnoRepository.turnos = [];
     turnoService.turnoRepository.nextId = 0;
+
+    turnoService.pacienteService.pacienteRepository.pacientes = [];
+    turnoService.pacienteService.pacienteRepository.nextId = 0;
+
+    return turnoService.pacienteService.createPaciente({
+    usuario: "test",
+    dni: "35123456",
+    nombre: "Paciente Test"
+    });
   });
 
   /*    test("debería fallar si faltan campos", () => {
@@ -31,6 +40,7 @@ describe("TurnoService", () => {
     // Le pasamos el formato de un turno correcto y datos validos
     return turnoService
       .createTurno({
+        pacienteDni: "35123456",
         matriculaMedico: "77001234", // Usamos los datos de FedeScarpa
         fecha: "11-05-2026",
         hora: "10:00",
@@ -45,6 +55,7 @@ describe("TurnoService", () => {
     // Le pasamos el formato de un turno correcto y datos NO validos
     return turnoService
       .createTurno({
+        pacienteDni: "35123456",
         matriculaMedico: "999999", // La matricula no existe
         fecha: "11-05-2026",
         hora: "10:00",
@@ -77,6 +88,7 @@ describe("TurnoService", () => {
   test("deberia devolver un turno existente", () => {
     return turnoService
       .createTurno({
+        pacienteDni: "35123456",
         matriculaMedico: "77001234",
         fecha: "11-05-2026",
         hora: "10:00",
@@ -108,6 +120,7 @@ describe("TurnoService", () => {
   test("debería cancelar un turno correctamente", () => {
     return turnoService
       .createTurno({
+        pacienteDni: "35123456",
         matriculaMedico: "77001234",
         fecha: "11-05-2026",
         hora: "11:00",
