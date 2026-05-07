@@ -36,4 +36,13 @@ router
   .put((req, res, next) => medicoController.updateDisponibilidad(req, res, next))
   .delete((req, res, next) => medicoController.deleteDisponibilidad(req, res, next));
 
+router
+  .route("/:matricula/servicios")
+  .post((req, res, next) => medicoController.addServicio(req, res, next));
+
+router
+  .route("/:matricula/servicios/:idServicio")
+  .put((req, res, next) => medicoController.updateServicio(req, res, next))
+  .delete((req, res, next) => medicoController.deleteServicio(req, res, next));
+
 export default router;

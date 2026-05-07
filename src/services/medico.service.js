@@ -104,6 +104,27 @@ class MedicoService {
       });
   }
 
+  addServicioToMedico(matricula, servicioData) {
+    return this.getMedicoByMatricula(matricula).then((medico) => {
+      // medico ya es una instancia de la clase Medico (gracias a getMedicoByMatricula)
+      const id = medico.agregarServicio(servicioData.tipo, servicioData.nombre, servicioData.duracionMinutos);
+      return this.medicoRepository.updateMedicoByMatricula(matricula, medico).then(() => id);
+    });
+  }
+
+  updateServicioMedico(matricula, idServicio, servicioData) {
+    return this.getMedicoByMatricula(matricula).then((medico) => {
+      medico.modificarServicio(servicioData.tipo, idServicio, servicioData.nombre, servicioData.duracionMinutos);
+      return this.medicoRepository.updateMedicoByMatricula(matricula, medico);
+    });
+  }
+
+  deleteServicioMedico(matricula, idServicio, tipo) {
+    return this.getMedicoByMatricula(matricula).then((medico) => {
+      medico.eliminarServicio(tipo, idServicio);
+      return this.medicoRepository.updateMedicoByMatricula(matricula, medico);
+    });
+  }
 
   static instance() {
     this._instance ||= new this();

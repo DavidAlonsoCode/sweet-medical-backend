@@ -141,6 +141,38 @@ class Medico {
       );
     });
   }
+
+  agregarServicio(tipo, nombre, duracionMinutos) {
+    const nuevoId = Date.now();
+    const nuevoServicio = { id: nuevoId, nombre, duracionMinutos };
+
+    if (tipo === "especialidad") {
+      this.especialidades.push(nuevoServicio);
+    } else if (tipo === "practica") {
+      this.practicas.push(nuevoServicio);
+    } else {
+      throw new Error("Tipo de servicio no válido");
+    }
+    return nuevoId;
+  }
+
+  modificarServicio(tipo, idServicio, nombre, duracionMinutos) {
+    const coleccion = tipo === "especialidad" ? this.especialidades : this.practicas;
+    const index = coleccion.findIndex(s => s.id == idServicio);
+
+    if (index === -1) throw new Error("Servicio no encontrado");
+
+    coleccion[index] = { id: idServicio, nombre, duracionMinutos };
+  }
+
+  eliminarServicio(tipo, idServicio) {
+    if (tipo === "especialidad") {
+      this.especialidades = this.especialidades.filter(s => s.id != idServicio);
+    } else if (tipo === "practica") {
+      this.practicas = this.practicas.filter(s => s.id != idServicio);
+    }
+  }
+
 }
 
 export default Medico;
