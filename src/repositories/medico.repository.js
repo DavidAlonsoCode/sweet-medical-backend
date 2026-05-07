@@ -65,11 +65,34 @@ class MedicoRepository {
    * 500 milisegundos, simulando la latencia con la base de datos
    */
   // R.ead
-  getAllMedicos() {
+  getAllMedicos(filtros = {}) {
     return new Promise((resolve) => {
       asincronico(() => {
-        //falta el caso de reject en todas las funciones
-        resolve(this.medicos);
+        // 1. Partimos de todos los medicos de la base
+        let resultados = this.medicos;
+
+        // 2. Si el objeto filtros tiene la propiedad 'especialidad', filtramos
+        if (filtros.especialidades) {
+          resultados = resultados.filter((medico) => {
+            // Buscamos si ALGUNA (.some) de sus especialidades coincide con la buscada.
+            // Usamos toLowerCase() para que no sea sensible a mayus/min
+            return medico.especialidades && medico.especialidades.some(
+              (esp) => esp.nombre.toLowerCase() === filtros.especialidades.toLowerCase()
+            );
+          });
+        }
+
+        // 3. Si el objeto filtros tiene la propiedad 'practica', filtramos
+        if (filtros.practicas) {
+          resultados = resultados.filter((medico) => {
+            return medico.practicas && medico.practicas.some(
+              (prac) => prac.nombre.toLowerCase() === filtros.practicas.toLowerCase()
+            );
+          });
+        }
+
+        // 4. Devolvemos el array resultante (puede tener muchos, uno, o estar vacío [])
+        resolve(resultados);
       });
     });
   }

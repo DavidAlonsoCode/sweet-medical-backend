@@ -21,8 +21,8 @@ class MedicoService {
       .then((medicoGuardado) => medicoGuardado.id);
   }
 
-  getMedicos() {
-    return this.medicoRepository.getAllMedicos();
+  getMedicos(filtros = {}) {
+    return this.medicoRepository.getAllMedicos(filtros);
   }
 
   getMedicoByMatricula(matricula) {
