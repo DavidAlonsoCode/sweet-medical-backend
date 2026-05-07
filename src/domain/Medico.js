@@ -3,6 +3,8 @@ import {
   DisponibilidadInvalidaError,
   DisponibilidadSuperpuestaError,
   DisponibilidadNoEncontradaError,
+  ServicioNoValido,
+  ServicioNoEncontrado
 } from "../errors/medico.errors.js";
 
 const diasSemana = [
@@ -151,7 +153,7 @@ class Medico {
     } else if (tipo === "practica") {
       this.practicas.push(nuevoServicio);
     } else {
-      throw new Error("Tipo de servicio no válido");
+      throw new ServicioNoValido();
     }
     return nuevoId;
   }
@@ -160,7 +162,7 @@ class Medico {
     const coleccion = tipo === "especialidad" ? this.especialidades : this.practicas;
     const index = coleccion.findIndex(s => s.id == idServicio);
 
-    if (index === -1) throw new Error("Servicio no encontrado");
+    if (index === -1) throw new ServicioNoEncontrado(idServicio);
 
     coleccion[index] = { id: idServicio, nombre, duracionMinutos };
   }
