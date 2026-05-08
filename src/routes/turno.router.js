@@ -20,4 +20,8 @@ router
   .get((req, res, next) => turnoController.getTurnoById(req, res, next))
   .delete((req, res, next) => turnoController.cancelTurno(req, res, next));
 
+router
+  .route("/:id/realizado")
+  .patch((req, res, next) => turnoController.markTurnoAsRealizado(req, res, next));
+
 export default router;
