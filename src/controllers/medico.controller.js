@@ -14,7 +14,7 @@ class MedicoController {
 
   getMedicos(req, res, next) {
     return this.medicoService
-      .getMedicos()
+      .getMedicos(req.query)
       .then((medicos) => res.status(200).json(medicos))
       .catch(next);
   }
@@ -65,6 +65,28 @@ class MedicoController {
       .catch(next);
   }
 
+  addServicio(req, res, next) {
+    const { matricula } = req.params;
+    // req.body trae: { tipo, nombre, duracionMinutos }
+    return this.medicoService.addServicioToMedico(matricula, req.body)
+      .then((id) => res.status(201).json({ id }))
+      .catch(next);
+  }
+
+  updateServicio(req, res, next) {
+    const { matricula, idServicio } = req.params;
+    return this.medicoService.updateServicioMedico(matricula, idServicio, req.body)
+      .then(() => res.status(204).send())
+      .catch(next);
+  }
+
+  deleteServicio(req, res, next) {
+    const { matricula, idServicio } = req.params;
+    const { tipo } = req.query; // Para DELETE solemos usar query params: ?tipo=especialidad
+    return this.medicoService.deleteServicioMedico(matricula, idServicio, tipo)
+      .then(() => res.status(204).send())
+      .catch(next);
+  }
 
   static instance() {
     this._instance ||= new this();

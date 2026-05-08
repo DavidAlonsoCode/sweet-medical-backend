@@ -48,6 +48,18 @@ class DisponibilidadSuperpuestaError extends MedicoError {
   }
 }
 
+class ServicioNoValido extends MedicoError {
+  constructor() {
+    super(400, "El servicio ingresado no es valido.");
+  }
+}
+
+class ServicioNoEncontrado extends MedicoError {
+  constructor(id) {
+    super(404, `Servicio ${id} no encontrado`);
+  }
+}
+
 export {
   MedicoError,
   MedicoNotFoundError,
@@ -56,4 +68,6 @@ export {
   DisponibilidadInvalidaError,
   DisponibilidadNoEncontradaError,
   DisponibilidadSuperpuestaError,
+  ServicioNoValido,
+  ServicioNoEncontrado
 };
