@@ -84,6 +84,15 @@ class TurnoEnFuturoError extends TurnoError {
   }
 }
 
+class MedicoNoBrindaServicioError extends TurnoError {
+  constructor(matricula, servicio) {
+    super(
+      `El médico con matrícula ${matricula} no brinda el servicio solicitado (${servicio}).`,
+      400
+    );
+  }
+}
+
 
 export {
   MedicoNoDisponibleError,
@@ -95,5 +104,6 @@ export {
   TurnoDuplicatedError,
   TurnoEnFuturoError,
   TurnoMandatoryFieldError,
-  TurnoServiceRequiredError
+  TurnoServiceRequiredError,
+  MedicoNoBrindaServicioError
 };

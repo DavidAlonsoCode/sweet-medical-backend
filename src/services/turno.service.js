@@ -6,6 +6,7 @@ import { turnoExists } from "../validators/turnoExists.js";
 import { verifyCancelTime } from "../validators/turnoVerifyCancelTime.js";
 import { medicoHasTurno } from "../validators/medicoHasTurno.js";
 import Turno from "../domain/Turno.js";
+import { MedicoNoBrindaServicioError } from "../errors/turno.errors.js";
 
 class TurnoService {
   constructor({
@@ -36,10 +37,31 @@ class TurnoService {
     return Promise.resolve()
       .then(() => this.pacienteService.getPacienteByDni(pacienteDni))
       .then(() => this.medicoService.getMedicoByMatricula(medicoMatricula))
-      .then((medico) => medicoAvailable(medico, fechaHoraTurno))
-      .then(() =>
-        this.turnoRepository.getTurnosByMedicoMatricula(medicoMatricula)
-      )
+      .then((medico) => {
+        // 1. Si el paciente pide una especialidad, verificamos que el médico la tenga
+        if (especialidad) {
+          const ofreceEspecialidad = medico.especialidades && medico.especialidades.some(
+            (esp) => esp.nombre.toLowerCase() === especialidad.toLowerCase()
+          );
+          if (!ofreceEspecialidad) {
+            throw new MedicoNoBrindaServicioError(medico.matricula || medicoMatricula, especialidad);
+          }
+        }
+
+        // 2. Si el paciente pide una práctica, verificamos lo mismo
+        if (practica) {
+          const ofrecePractica = medico.practicas && medico.practicas.some(
+            (prac) => prac.nombre.toLowerCase() === practica.toLowerCase()
+          );
+          if (!ofrecePractica) {
+            throw new MedicoNoBrindaServicioError(medico.matricula || medicoMatricula, practica);
+          }
+        }
+
+        // Si pasó las validaciones, seguimos con la disponibilidad de horario
+        return medicoAvailable(medico, fechaHoraTurno);
+      })
+      .then(() => this.turnoRepository.getAllTurnos({ medicoMatricula }))
       .then((turnosMedico) => medicoHasTurno(turnosMedico, fechaHoraTurno))
       .then(() => {
         const nuevoTurno = new Turno({

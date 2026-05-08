@@ -6,7 +6,7 @@ export const turnoSchema = z
     pacienteDni: z
       .string()
       .min(1, "El DNI del paciente es obligatorio."),
-    matriculaMedico: z
+    medicoMatricula: z
       .string()
       .min(1, "La matrícula del médico es obligatoria."),
     especialidad: z.string().optional(), // (opcional por sí solo)
