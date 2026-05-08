@@ -14,7 +14,7 @@ class MedicoController {
 
   getMedicos(req, res, next) {
     return this.medicoService
-      .getMedicos(req.query)
+      .getMedicos(req.query) //Especialidad(str), Práctica(str)
       .then((medicos) => res.status(200).json(medicos))
       .catch(next);
   }

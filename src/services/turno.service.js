@@ -19,7 +19,15 @@ class TurnoService {
   }
 
   createTurno(turnoData) {
-    const { pacienteDni, medicoMatricula, fecha, hora } = turnoData;
+    const {
+      pacienteDni,
+      medicoMatricula,
+      fecha,
+      hora,
+      especialidad,
+      practica,
+      sede
+    } = turnoData;
 
     const [day, month, year] = fecha.split("-").map(Number);
     const [hours, minutes] = hora.split(":").map(Number);
@@ -34,18 +42,28 @@ class TurnoService {
       )
       .then((turnosMedico) => medicoHasTurno(turnosMedico, fechaHoraTurno))
       .then(() => {
-        const turno = {
+        const nuevoTurno = new Turno({
           pacienteDni,
-          medicoMatricula: medicoMatricula, // Usar el nombre que espera el dominio/repo
-          fechaHora: fechaHoraTurno,
-        };
-        return this.turnoRepository.createTurno(turno);
+          medicoMatricula,
+          especialidad,
+          practica,
+          sede,
+          fechaHora: fechaHoraTurno
+        });
+        return this.turnoRepository.createTurno({
+          pacienteDni: nuevoTurno.pacienteDni,
+          medicoMatricula: nuevoTurno.medicoMatricula,
+          especialidad: nuevoTurno.especialidad,
+          practica: nuevoTurno.practica,
+          sede: nuevoTurno.sede,
+          fechaHora: nuevoTurno.fechaHora
+        });
       })
       .then((turnoCreado) => turnoCreado.id);
   }
 
-  getTurnos() {
-    return this.turnoRepository.getAllTurnos();
+  getTurnos(filtros = {}) {
+    return this.turnoRepository.getAllTurnos(filtros);
   }
 
   getTurnoById(id) {

@@ -71,7 +71,7 @@ class MedicoRepository {
         // 1. Partimos de todos los medicos de la base
         let resultados = this.medicos;
 
-        // 2. Si el objeto filtros tiene la propiedad 'especialidad', filtramos
+        // 2. Si el objeto filtros tiene la propiedad 'especialidades', filtramos
         if (filtros.especialidades) {
           resultados = resultados.filter((medico) => {
             // Buscamos si ALGUNA (.some) de sus especialidades coincide con la buscada.
@@ -82,7 +82,7 @@ class MedicoRepository {
           });
         }
 
-        // 3. Si el objeto filtros tiene la propiedad 'practica', filtramos
+        // 3. Si el objeto filtros tiene la propiedad 'practicas', filtramos
         if (filtros.practicas) {
           resultados = resultados.filter((medico) => {
             return medico.practicas && medico.practicas.some(

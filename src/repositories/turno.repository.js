@@ -1,25 +1,32 @@
 class TurnoRepository {
   constructor() {
     const now = new Date();
-    const futureTime = new Date(now.getTime() + 20 * 60 * 1000); // Turno mockeado para estar 20 minutos en el futuro
-    const pastTime = new Date(now.getTime() - 20 * 60 * 1000);
+
+    // Turnos mockeados
     this.turnos = [
       {
         id: "0",
-        pacienteDni: "41222444",
-        medicoMatricula: "123456",
-        fechaHora: pastTime,
+        pacienteDni: "11222333",
+        medicoMatricula: "77001234",
+        // Data denormalizada (copiada del médico/sede al momento de crear)
+        especialidad: "Cardiología",
+        practica: "Electrocardiograma",
+        sede: "Sanatorio Finochietto",
+        fechaHora: new Date(now.getTime() - 1000 * 60 * 60 * 24), // Ayer
         estado: "RESERVADO",
       },
       {
         id: "1",
-        pacienteDni: "11222333",
-        medicoMatricula: "123456",
-        fechaHora: futureTime,
+        pacienteDni: "44555666",
+        medicoMatricula: "77001237",
+        especialidad: "Pediatría",
+        practica: "Control Niño Sano",
+        sede: "Hospital Italiano",
+        fechaHora: new Date(now.getTime() + 1000 * 60 * 60 * 24), // Mañana
         estado: "RESERVADO",
       }
     ];
-    this.nextId = 0;
+    this.nextId = 1;
   }
 
   createTurno(turnoData) {
@@ -36,10 +43,61 @@ class TurnoRepository {
     });
   }
 
-  getAllTurnos() {
+  getAllTurnos(filtros = {}) {
     return new Promise((resolve) => {
       asincronico(() => {
-        resolve(this.turnos);
+        let resultados = this.turnos;
+
+        // Filtro Medico (matricula)
+        if (filtros.medicoMatricula) {
+          resultados = resultados.filter(t => t.medicoMatricula === filtros.medicoMatricula);
+        }
+
+        // Filtro Paciente (dni)
+        if (filtros.pacienteDni) {
+          resultados = resultados.filter(t => t.pacienteDni === filtros.pacienteDni);
+        }
+
+        // Filtro Especialidad (str) - Comparamos contra el string denormalizado
+        if (filtros.especialidad) {
+          resultados = resultados.filter(t =>
+            t.especialidad?.toLowerCase().includes(filtros.especialidad.toLowerCase())
+          );
+        }
+
+        // Filtro Práctica (str)
+        if (filtros.practica) {
+          resultados = resultados.filter(t =>
+            t.practica?.toLowerCase().includes(filtros.practica.toLowerCase())
+          );
+        }
+
+        // Filtro Sede (str)
+        if (filtros.sede) {
+          resultados = resultados.filter(t =>
+            t.sede?.toLowerCase().includes(filtros.sede.toLowerCase())
+          );
+        }
+
+        // Filtro Rango de Fechas
+        if (filtros.fechaDesde || filtros.fechaHasta) {
+          resultados = resultados.filter(t => {
+            const fechaTurno = t.fechaHora.getTime();
+            let pasaDesde = true;
+            let pasaHasta = true;
+
+            if (filtros.fechaDesde) {
+              pasaDesde = fechaTurno >= new Date(filtros.fechaDesde).getTime();
+            }
+            if (filtros.fechaHasta) {
+              // Para que sea inclusivo hasta el final del día, podrías ajustar la hora aquí
+              pasaHasta = fechaTurno <= new Date(filtros.fechaHasta).getTime();
+            }
+            return pasaDesde && pasaHasta;
+          });
+        }
+
+        resolve(resultados);
       });
     });
   }
