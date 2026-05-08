@@ -6,7 +6,7 @@ import { turnoExists } from "../validators/turnoExists.js";
 import { verifyCancelTime } from "../validators/turnoVerifyCancelTime.js";
 import { medicoHasTurno } from "../validators/medicoHasTurno.js";
 import Turno from "../domain/Turno.js";
-import { MedicoNoBrindaServicioError } from "../errors/turno.errors.js";
+import {MedicoNoBrindaServicioError, TurnoError} from "../errors/turno.errors.js";
 
 class TurnoService {
   constructor({
@@ -137,6 +137,44 @@ class TurnoService {
         });
       })
       .then((turnoActualizado) => turnoActualizado.id);
+  }
+
+  cambiarHorarioTurno(id, nuevaFecha, nuevaHora) {
+      const [day, month, year] = nuevaFecha.split("-").map(Number);
+      const [hours, minutes] = nuevaHora.split(":").map(Number);
+      const nuevaFechaHoraTurno = new Date(year, month - 1, day, hours, minutes);
+
+      return this.turnoRepository.getTurnoById(id)
+          .then((turno) => turnoExists(turno, id))
+          .then((turno) => {
+              // Validar que el turno no esté ya cancelado o realizado
+              if (turno.estado === "CANCELADO" || turno.estado === "REALIZADO") {
+                  throw new TurnoError(`No se puede cambiar el horario de un turno en estado ${turno.estado}.`);
+              }
+
+              // Validar regla de cancelación (debe faltar más de 1 hora para el turno ORIGINAL)
+              verifyCancelTime(turno, id);
+
+              // Traer al médico para validar la NUEVA disponibilidad
+              return this.medicoService.getMedicoByMatricula(turno.medicoMatricula)
+                  .then((medico) => {
+                      // Validar disponibilidad general en la nueva fecha
+                      return medicoAvailable(medico, nuevaFechaHoraTurno)
+                          .then(() => this.turnoRepository.getAllTurnos({ medicoMatricula: medico.matricula }))
+                          .then((turnosMedico) => {
+                              // Truco: Filtramos el turno actual de la lista para que no "choque" consigo mismo
+                              const turnosSinActual = turnosMedico.filter(t => t.id !== id);
+                              return medicoHasTurno(turnosSinActual, nuevaFechaHoraTurno, medico);
+                          });
+                  });
+          })
+          .then(() => {
+              // Si pasamos todas las validaciones, actualizamos el turno
+              return this.turnoRepository.updateTurnoById(id, {
+                  fechaHora: nuevaFechaHoraTurno
+              });
+          })
+          .then((turnoActualizado) => turnoActualizado.id);
   }
 
   static instance() {

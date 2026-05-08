@@ -58,6 +58,22 @@ class TurnoController {
       .catch(next);
   }
 
+  cambiarHorarioTurno(req, res, next) {
+      const { id } = req.params;
+      const { fecha, hora } = req.body;
+
+      return this.turnoService
+          .cambiarHorarioTurno(id, fecha, hora)
+          .then((idActualizado) => {
+              res.status(200).json({
+                  message: `El horario del turno con ID ${idActualizado} ha sido modificado exitosamente.`,
+              });
+          })
+          .catch((error) =>
+              res.status(error.statusCode || 400).json({ message: error.message }),
+          );
+  }
+
   static instance() {
     this._instance ||= new this();
     return this._instance;
