@@ -22,8 +22,16 @@ class MedicoService {
   }
 
     getMedicos(filtros = {}) {
-        return this.medicoRepository.getAllMedicos(filtros)
-            .then((medicosData) => medicosData.map((data) => new Medico(data)));
+        const page = parseInt(filtros.page) || 1;
+        const limit = parseInt(filtros.limit) || 10;
+
+        return this.medicoRepository.getAllMedicos(filtros, page, limit)
+            .then((resultado) => {
+                return {
+                    data: resultado.data.map((data) => new Medico(data)),
+                    meta: resultado.meta
+                };
+            });
     }
 
   getMedicoByMatricula(matricula) {

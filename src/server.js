@@ -16,16 +16,17 @@ app.listen(PORT, HOST, () => {
   console.log(`   POST   http://${HOST}:${PORT}/medicos`);
   console.log(`   PUT    http://${HOST}:${PORT}/medicos/:matricula`);
   console.log(`   DELETE http://${HOST}:${PORT}/medicos/:matricula`);
+
   console.log(`\n---  Endpoints de Disponibilidades ---`);
   console.log(`     GET    http://${HOST}:${PORT}/medicos/:matricula/disponibilidades`);
   console.log(`     POST    http://${HOST}:${PORT}/medicos/:matricula/disponibilidades`);
   console.log(`     PUT    http://${HOST}:${PORT}/medicos/:matricula/disponibilidades/:idDisp`);
   console.log(`     DELETE    http://${HOST}:${PORT}/medicos/:matricula/disponibilidades/:idDisp`);
+
   console.log(`\n---  Endpoints de Servicios ---`);
   console.log(`     POST    http://${HOST}:${PORT}/medicos/:matricula/servicios`);
   console.log(`     PUT    http://${HOST}:${PORT}/medicos/:matricula/servicios/:idServicio`);
   console.log(`     DELETE    http://${HOST}:${PORT}/medicos/:matricula/servicios/:idServicio`);
-
 
   console.log(`\n--- Endpoints de Turnos ---`);
   console.log(`   GET    http://${HOST}:${PORT}/turnos`);
@@ -33,6 +34,7 @@ app.listen(PORT, HOST, () => {
   console.log(`   POST   http://${HOST}:${PORT}/turnos`);
   console.log(`   PATCH http://${HOST}:${PORT}/turnos/:id/realizado`);
   console.log(`   DELETE http://${HOST}:${PORT}/turnos/:id`);
+  console.log(`   GET    http://${HOST}:${PORT}/turnos/disponibles/busqueda`);
 
   console.log(`\n--- Endpoints de Pacientes ---`);
   console.log(`   GET    http://${HOST}:${PORT}/pacientes`);

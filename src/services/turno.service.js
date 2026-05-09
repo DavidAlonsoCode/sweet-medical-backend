@@ -97,7 +97,9 @@ class TurnoService {
   }
 
   getTurnos(filtros = {}) {
-    return this.turnoRepository.getAllTurnos(filtros);
+      const page = parseInt(filtros.page) || 1;
+      const limit = parseInt(filtros.limit) || 10;
+      return this.turnoRepository.getAllTurnos(filtros, page, limit);
   }
 
   getTurnoById(id) {
@@ -217,7 +219,6 @@ class TurnoService {
                         const diasSemana = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 
                         medicosFiltrados.forEach(medico => {
-                            // 👇 Al usar "medico" directo, el código queda limpísimo
                             const duracionMins = medico.calcularDuracionTurno();
 
                             let servicioBuscado = null;
@@ -258,7 +259,8 @@ class TurnoService {
                                                 fecha: horaActual.toLocaleDateString('es-AR'),
                                                 hora: horaActual.toLocaleTimeString('es-AR', {hour: '2-digit', minute:'2-digit'}),
                                                 nivelCobertura: infoCobertura.nivelCobertura,
-                                                costoEstimado: infoCobertura.montoAbonar
+                                                costoEstimado: infoCobertura.montoAbonar,
+                                                _fechaOriginal: new Date(horaActual) // Guardamos el Date puro para ordenar fácil
                                             });
                                         }
                                         horaActual = new Date(horaActual.getTime() + duracionMins * 60000);
@@ -267,25 +269,22 @@ class TurnoService {
                             }
                         });
 
-                        const sortBy = filtros.sortBy || 'fecha'; // Puede ser 'fecha' o 'costo'
-                        const order = filtros.order || 'asc';     // Puede ser 'asc' o 'desc'
+                        const sortBy = filtros.sortBy || 'fecha';
+                        const order = filtros.order || 'asc';
 
                         turnosDisponibles.sort((a, b) => {
                             if (sortBy === 'costo') {
                                 return order === 'asc' ? a.costoEstimado - b.costoEstimado : b.costoEstimado - a.costoEstimado;
                             } else {
-                                // Convertimos los strings de fecha/hora de vuelta a Date para comparar correctamente
-                                const [dayA, monthA, yearA] = a.fecha.split('/');
-                                const dateA = new Date(`${yearA}-${monthA}-${dayA}T${a.hora}`);
-
-                                const [dayB, monthB, yearB] = b.fecha.split('/');
-                                const dateB = new Date(`${yearB}-${monthB}-${dayB}T${b.hora}`);
-
-                                return order === 'asc' ? dateA - dateB : dateB - dateA;
+                                // Comparamos objetos Date reales.
+                                return order === 'asc' ? a._fechaOriginal - b._fechaOriginal : b._fechaOriginal - a._fechaOriginal;
                             }
                         });
 
-                        // --- NUEVO: PAGINACIÓN ---
+                        // Borramos la propiedad temporal para que no salga en el JSON de Postman
+                        turnosDisponibles.forEach(t => delete t._fechaOriginal);
+
+                        // --- PAGINACIÓN ---
                         const page = parseInt(filtros.page) || 1;
                         const limit = parseInt(filtros.limit) || 10;
                         const startIndex = (page - 1) * limit;
