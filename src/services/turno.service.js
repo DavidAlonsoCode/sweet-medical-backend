@@ -196,10 +196,10 @@ class TurnoService {
 
         return this.pacienteService.getPacienteByDni(pacienteDni)
             .then(paciente => {
-                // Traemos todos los médicos (que gracias a tu cambio anterior, ya son objetos Medico)
-                return this.medicoService.getMedicos()
-                    .then(medicos => {
-                        let medicosFiltrados = medicos;
+                // Le pasamos un limit alto y sacamos el array de "resultadoMedicos.data"
+                return this.medicoService.getMedicos({ limit: 1000 })
+                    .then(resultadoMedicos => {
+                        let medicosFiltrados = resultadoMedicos.data;
 
                         if (medicoMatricula) medicosFiltrados = medicosFiltrados.filter(m => m.matricula === medicoMatricula);
                         if (especialidad) medicosFiltrados = medicosFiltrados.filter(m => m.especialidades && m.especialidades.some(e => e.nombre.toLowerCase() === especialidad.toLowerCase()));
@@ -210,8 +210,11 @@ class TurnoService {
                     });
             })
             .then(({ paciente, medicosFiltrados }) => {
-                return this.turnoRepository.getAllTurnos()
-                    .then(turnosOcupados => {
+                // TODO: Refactorizar paginación al migrar a MongoDB.
+                // Se usa un limit alto (10000) temporalmente para traer toda la colección en memoria y poder cruzar los datos.
+                return this.turnoRepository.getAllTurnos({}, 1, 10000)
+                    .then(resultadoTurnos => {
+                        const turnosOcupados = resultadoTurnos.data; // Extraemos el array del objeto paginado
                         let turnosDisponibles = [];
 
                         const desde = fechaDesde ? new Date(fechaDesde) : new Date();
@@ -260,7 +263,7 @@ class TurnoService {
                                                 hora: horaActual.toLocaleTimeString('es-AR', {hour: '2-digit', minute:'2-digit'}),
                                                 nivelCobertura: infoCobertura.nivelCobertura,
                                                 costoEstimado: infoCobertura.montoAbonar,
-                                                _fechaOriginal: new Date(horaActual) // Guardamos el Date puro para ordenar fácil
+                                                _fechaOriginal: new Date(horaActual)
                                             });
                                         }
                                         horaActual = new Date(horaActual.getTime() + duracionMins * 60000);
@@ -276,15 +279,13 @@ class TurnoService {
                             if (sortBy === 'costo') {
                                 return order === 'asc' ? a.costoEstimado - b.costoEstimado : b.costoEstimado - a.costoEstimado;
                             } else {
-                                // Comparamos objetos Date reales.
                                 return order === 'asc' ? a._fechaOriginal - b._fechaOriginal : b._fechaOriginal - a._fechaOriginal;
                             }
                         });
 
-                        // Borramos la propiedad temporal para que no salga en el JSON de Postman
                         turnosDisponibles.forEach(t => delete t._fechaOriginal);
 
-                        // --- PAGINACIÓN ---
+                        // --- PAGINACIÓN DEL RESULTADO FINAL ---
                         const page = parseInt(filtros.page) || 1;
                         const limit = parseInt(filtros.limit) || 10;
                         const startIndex = (page - 1) * limit;

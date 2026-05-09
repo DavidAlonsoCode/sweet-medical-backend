@@ -27,10 +27,10 @@ class MedicoRepository {
         usuario: "lcesario",
         matricula: "77001237",
         nombre: "Leo Cesario",
-        especialidades: [{ id: 3, nombre: "Pediatría", duracionMinutos: 40 }],
+        especialidades: [{ id: 3, nombre: "Pediatría", duracionMinutos: 40, costo: 5000 }],
         practicas: [
-          { id: 201, nombre: "Control Niño Sano", duracionMinutos: 40 },
-          { id: 202, nombre: "Apto Físico Escolar", duracionMinutos: 40 },
+          { id: 201, nombre: "Control Niño Sano", duracionMinutos: 40, costo: 3000 },
+          { id: 202, nombre: "Apto Físico Escolar", duracionMinutos: 40, costo: 8000 },
         ],
         sedes: [
           { id: "S2", nombre: "Hospital Italiano", barrio: "Almagro" },
