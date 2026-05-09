@@ -155,6 +155,11 @@ class TurnoService {
               // Validar regla de cancelación (debe faltar más de 1 hora para el turno ORIGINAL)
               verifyCancelTime(turno, id);
 
+              // Validar que realmente sea "OTRO" horario
+              if (turno.fechaHora.getTime() === nuevaFechaHoraTurno.getTime()) {
+                  throw new TurnoError("El nuevo horario debe ser diferente al actual.");
+              }
+
               // Traer al médico para validar la NUEVA disponibilidad
               return this.medicoService.getMedicoByMatricula(turno.medicoMatricula)
                   .then((medico) => {
