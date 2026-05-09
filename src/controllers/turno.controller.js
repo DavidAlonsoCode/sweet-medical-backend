@@ -74,6 +74,15 @@ class TurnoController {
           );
   }
 
+    getTurnosDisponibles(req, res, next) {
+        return this.turnoService
+            .buscarTurnosDisponibles(req.query)
+            .then((turnos) => res.status(200).json(turnos))
+            .catch((error) =>
+                res.status(error.statusCode || 400).json({ message: error.message }),
+            );
+    }
+
   static instance() {
     this._instance ||= new this();
     return this._instance;

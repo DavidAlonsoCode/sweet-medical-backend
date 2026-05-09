@@ -16,6 +16,10 @@ router
   .get((req, res, next) => turnoController.getAllTurnos(req, res, next));
 
 router
+    .route("/disponibles/busqueda")
+    .get((req, res, next) => turnoController.getTurnosDisponibles(req, res, next));
+
+router
   .route("/:id")
   .get((req, res, next) => turnoController.getTurnoById(req, res, next))
     .delete((req, res, next) => turnoController.cancelTurno(req, res, next))

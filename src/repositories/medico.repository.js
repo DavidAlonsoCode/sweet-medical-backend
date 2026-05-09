@@ -7,12 +7,12 @@ class MedicoRepository {
         matricula: "77001234",
         nombre: "Fede Scarpa",
         especialidades: [
-          { id: 1, nombre: "Cardiología", duracionMinutos: 40 },
-          { id: 2, nombre: "Medicina Interna", duracionMinutos: 40 },
+          { id: 1, nombre: "Cardiología", duracionMinutos: 40, costo: 15000 },
+          { id: 2, nombre: "Medicina Interna", duracionMinutos: 40, costo: 12000 },
         ],
         practicas: [
-          { id: 101, nombre: "Electrocardiograma", duracionMinutos: 40 },
-          { id: 102, nombre: "Ergometría", duracionMinutos: 40 },
+          { id: 101, nombre: "Electrocardiograma", duracionMinutos: 40, costo: 5000 },
+          { id: 102, nombre: "Ergometría", duracionMinutos: 40, costo: 25000 },
         ],
         sedes: [
           { id: "S1", nombre: "Sanatorio Finochietto", barrio: "Balvanera" },
