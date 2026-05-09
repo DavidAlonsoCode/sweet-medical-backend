@@ -1,10 +1,8 @@
 import TurnoRepository from "../repositories/turno.repository.js";
 import MedicoService from "./medico.service.js";
-import medicoAvailable from "../validators/medicoAvailable.js";
+import { medicoAvailable, medicoHasTurno } from "../validators/medicoDisponibilidad.js";
 import PacienteService from "./paciente.service.js"
-import { turnoExists } from "../validators/turnoExists.js";
-import { verifyCancelTime } from "../validators/turnoVerifyCancelTime.js";
-import { medicoHasTurno } from "../validators/medicoHasTurno.js";
+import { turnoExists, verifyCancelTime } from "../validators/turnoControl.js";
 import Turno from "../domain/Turno.js";
 import { MedicoNoBrindaServicioError } from "../errors/turno.errors.js";
 

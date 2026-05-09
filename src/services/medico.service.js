@@ -1,6 +1,6 @@
 import Medico from "../domain/Medico.js";
 import MedicoRepository from "../repositories/medico.repository.js";
-import { medicoExists, medicoNotExists } from "../validators/medicoExists.js";
+import { medicoExists, medicoNotExists } from "../validators/medicoDisponibilidad.js";
 
 class MedicoService {
   constructor({ medicoRepository = MedicoRepository.instance() } = {}) {
