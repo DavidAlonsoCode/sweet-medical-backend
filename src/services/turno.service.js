@@ -72,7 +72,8 @@ class TurnoService {
               return medicoAvailable(medico, fechaHoraTurno)
                   .then(() => this.turnoRepository.getAllTurnos({ medicoMatricula }))
                   // "medico" como tercer parámetro a medicoHasTurno para tener duracion de turno
-                  .then((turnosMedico) => medicoHasTurno(turnosMedico, fechaHoraTurno, medico));
+                  .then((resultadoTurnos) => medicoHasTurno(resultadoTurnos.data, fechaHoraTurno, medico)
+                    );
           })
           .then(() => {
               // Si OK, guardamos el turno
@@ -169,11 +170,17 @@ class TurnoService {
                       // Validar disponibilidad general en la nueva fecha
                       return medicoAvailable(medico, nuevaFechaHoraTurno)
                           .then(() => this.turnoRepository.getAllTurnos({ medicoMatricula: medico.matricula }))
-                          .then((turnosMedico) => {
-                              // Truco: Filtramos el turno actual de la lista para que no "choque" consigo mismo
-                              const turnosSinActual = turnosMedico.filter(t => t.id !== id);
-                              return medicoHasTurno(turnosSinActual, nuevaFechaHoraTurno, medico);
-                          });
+                          .then((resultadoTurnos) => {
+
+                            const turnosSinActual =
+                            resultadoTurnos.data.filter(t => t.id !== id);
+
+                            return medicoHasTurno(
+                            turnosSinActual,
+                            nuevaFechaHoraTurno,
+                            medico
+                            );
+                        });
                   });
           })
           .then(() => {

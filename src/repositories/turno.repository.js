@@ -6,7 +6,7 @@ class TurnoRepository {
     this.turnos = [
       {
         id: "0",
-        pacienteDni: "11222333",
+        pacienteDni: "35123456",
         medicoMatricula: "77001234",
         // Data denormalizada (copiada del médico/sede al momento de crear)
         especialidad: "Cardiología",
