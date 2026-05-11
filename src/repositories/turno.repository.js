@@ -1,4 +1,7 @@
 import TurnoModel from '../models/turno.model.js';
+import EspecialidadModel from '../models/especialidad.model.js';
+import PracticaModel from '../models/practica.model.js';
+import SedeModel from '../models/sede.model.js';
 
 class TurnoRepository {
   constructor() { }
@@ -24,7 +27,21 @@ class TurnoRepository {
   }
 
   async createTurno(turnoData) {
-    return await new TurnoModel(turnoData).save();
+    const [espDoc, pracDoc, sedeDoc] = await Promise.all([
+      turnoData.especialidad ? EspecialidadModel.findById(turnoData.especialidad) : null,
+      turnoData.practica ? PracticaModel.findById(turnoData.practica) : null,
+      SedeModel.findById(turnoData.sede)
+    ]);
+
+    const datosFinales = {
+      ...turnoData,
+      especialidad: espDoc ? { id: espDoc._id, nombre: espDoc.nombre } : null,
+      practica: pracDoc ? { id: pracDoc._id, nombre: pracDoc.nombre } : null,
+      sede: { id: sedeDoc._id, nombre: sedeDoc.nombre }
+    };
+
+    const nuevoTurno = new TurnoModel(datosFinales);
+    return await nuevoTurno.save();
   }
 
   async updateTurnoById(id, turnoUpdateData) {
