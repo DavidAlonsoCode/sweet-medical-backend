@@ -1,5 +1,6 @@
 import TurnoRepository from "../repositories/turno.repository.js";
 import MedicoService from "./medico.service.js";
+import NotificacionService from "./notificacion.service.js";
 import { medicoAvailable, medicoHasTurno } from "../validators/medicoDisponibilidad.js";
 import PacienteService from "./paciente.service.js"
 import { turnoExists, verifyCancelTime } from "../validators/turnoControl.js";
@@ -11,10 +12,12 @@ class TurnoService {
     turnoRepository = TurnoRepository.instance(),
     medicoService = MedicoService.instance(),
     pacienteService = PacienteService.instance(),
+    notificacionService = NotificacionService.instance(),
   } = {}) {
     this.turnoRepository = turnoRepository;
     this.medicoService = medicoService;
     this.pacienteService = pacienteService;
+    this.notificacionService = notificacionService;
   }
 
   createTurno(turnoData) {
@@ -32,65 +35,91 @@ class TurnoService {
       const [hours, minutes] = hora.split(":").map(Number);
       const fechaHoraTurno = new Date(year, month - 1, day, hours, minutes);
 
-      return Promise.resolve()
-          .then(() => this.pacienteService.getPacienteByDni(pacienteDni))
-          .then(() => this.medicoService.getMedicoByMatricula(medicoMatricula))
-          .then((medico) => {
+    return Promise.resolve()
+      .then(() => this.pacienteService.getPacienteByDni(pacienteDni))
+      .then(() => this.medicoService.getMedicoByMatricula(medicoMatricula))
+      .then((medico) => {
+        // Valido la SEDE
+        const trabajaEnSede =
+          medico.sedes &&
+          medico.sedes.some(
+            (s) => s.nombre.toLowerCase() === sede.toLowerCase(),
+          );
+        if (!trabajaEnSede) {
+          throw new MedicoNoBrindaServicioError(
+            medico.matricula || medicoMatricula,
+            sede,
+          );
+        }
 
-              // Valido la SEDE
-              const trabajaEnSede = medico.sedes && medico.sedes.some(
-                  (s) => s.nombre.toLowerCase() === sede.toLowerCase()
-              );
-              if (!trabajaEnSede) {
-                  throw new MedicoNoBrindaServicioError(medico.matricula || medicoMatricula, sede);
-              }
+        // Valido la ESPECIALIDAD
+        if (especialidad) {
+          const ofreceEspecialidad =
+            medico.especialidades &&
+            medico.especialidades.some(
+              (esp) => esp.nombre.toLowerCase() === especialidad.toLowerCase(),
+            );
+          if (!ofreceEspecialidad) {
+            throw new MedicoNoBrindaServicioError(
+              medico.matricula || medicoMatricula,
+              especialidad,
+            );
+          }
+        }
 
-              // Valido la ESPECIALIDAD
-              if (especialidad) {
-                  const ofreceEspecialidad = medico.especialidades && medico.especialidades.some(
-                      (esp) => esp.nombre.toLowerCase() === especialidad.toLowerCase()
-                  );
-                  if (!ofreceEspecialidad) {
-                      throw new MedicoNoBrindaServicioError(medico.matricula || medicoMatricula, especialidad);
-                  }
-              }
+        // Valido la PRACTICA
+        if (practica) {
+          const ofrecePractica =
+            medico.practicas &&
+            medico.practicas.some(
+              (prac) => prac.nombre.toLowerCase() === practica.toLowerCase(),
+            );
+          if (!ofrecePractica) {
+            throw new MedicoNoBrindaServicioError(
+              medico.matricula || medicoMatricula,
+              practica,
+            );
+          }
+        }
 
-              // Valido la PRACTICA
-              if (practica) {
-                  const ofrecePractica = medico.practicas && medico.practicas.some(
-                      (prac) => prac.nombre.toLowerCase() === practica.toLowerCase()
-                  );
-                  if (!ofrecePractica) {
-                      throw new MedicoNoBrindaServicioError(medico.matricula || medicoMatricula, practica);
-                  }
-              }
-
-              // Validación de Horarios
-              return medicoAvailable(medico, fechaHoraTurno)
-                  .then(() => this.turnoRepository.getAllTurnos({ medicoMatricula }))
-                  // "medico" como tercer parámetro a medicoHasTurno para tener duracion de turno
-                  .then((turnosMedico) => medicoHasTurno(turnosMedico, fechaHoraTurno, medico));
-          })
-          .then(() => {
-              // Si OK, guardamos el turno
-              const nuevoTurno = new Turno({
-                  pacienteDni,
-                  medicoMatricula,
-                  especialidad,
-                  practica,
-                  sede,
-                  fechaHora: fechaHoraTurno
-              });
-              return this.turnoRepository.createTurno({
-                  pacienteDni: nuevoTurno.pacienteDni,
-                  medicoMatricula: nuevoTurno.medicoMatricula,
-                  especialidad: nuevoTurno.especialidad,
-                  practica: nuevoTurno.practica,
-                  sede: nuevoTurno.sede,
-                  fechaHora: nuevoTurno.fechaHora
-              });
-          })
-          .then((turnoCreado) => turnoCreado.id);
+        // Validación de Horarios
+        return (
+          medicoAvailable(medico, fechaHoraTurno)
+            .then(() => this.turnoRepository.getAllTurnos({ medicoMatricula }))
+            // "medico" como tercer parámetro a medicoHasTurno para tener duracion de turno
+            .then((turnosMedico) =>
+              medicoHasTurno(turnosMedico, fechaHoraTurno, medico),
+            )
+        );
+      })
+      .then(() => {
+        // Si OK, guardamos el turno
+        const nuevoTurno = new Turno({
+          pacienteDni,
+          medicoMatricula,
+          especialidad,
+          practica,
+          sede,
+          fechaHora: fechaHoraTurno,
+        });
+        return this.turnoRepository.createTurno({
+          pacienteDni: nuevoTurno.pacienteDni,
+          medicoMatricula: nuevoTurno.medicoMatricula,
+          especialidad: nuevoTurno.especialidad,
+          practica: nuevoTurno.practica,
+          sede: nuevoTurno.sede,
+          fechaHora: nuevoTurno.fechaHora,
+        });
+      })
+      .then((turnoCreado) => {
+        // Evento: Al reservar un turno, se notifica al médico
+        this.notificacionService.createNotificacion({
+          destinatario: medicoMatricula,
+          remitente: "sistema",
+          mensaje: `Se ha solicitado un nuevo turno para la fecha ${fecha} a las ${hora}.`,
+        });
+        return turnoCreado.id;
+      });
   }
 
   getTurnos(filtros = {}) {
@@ -115,7 +144,15 @@ class TurnoService {
         verifyCancelTime(turno, id); // verifica que se pueda cancelar todavia
         return this.turnoRepository.deleteTurnoById(id);
       })
-      .then((canceledTurno) => canceledTurno.id);
+      .then((canceledTurno) => {
+        // Ante cancelaciones, se notifica a la contraparte
+        this.notificacionService.createNotificacion({
+          destinatario: canceledTurno.matriculaMedico, // aca notificariamos también al paciente
+          remitente: "sistema",
+          mensaje: `El turno asignado para la fecha ${canceledTurno.fechaHora} ha sido cancelado.`,
+        });
+        return canceledTurno.id;
+      });
   }
 
   marcarTurnoComoRealizado(id) {
@@ -123,7 +160,6 @@ class TurnoService {
       .getTurnoById(id)
       .then((turnoData) => turnoExists(turnoData, id))
       .then((turnoData) => {
-
         const turno = new Turno(turnoData);
 
         // El dominio valida si es futuro y cambia el estado
