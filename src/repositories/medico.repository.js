@@ -1,162 +1,66 @@
+import MedicoModel from '../models/medico.model.js';
+import EspecialidadModel from '../models/especialidad.model.js';
+import PracticaModel from '../models/practica.model.js';
+import SedeModel from '../models/sede.model.js';
+
 class MedicoRepository {
-  constructor() {
-    this.medicos = [
-      {
-        id: "1",
-        usuario: "fscarpa",
-        matricula: "77001234",
-        nombre: "Fede Scarpa",
-        especialidades: [
-          { id: 1, nombre: "Cardiología", duracionMinutos: 40 },
-          { id: 2, nombre: "Medicina Interna", duracionMinutos: 40 },
-        ],
-        practicas: [
-          { id: 101, nombre: "Electrocardiograma", duracionMinutos: 40 },
-          { id: 102, nombre: "Ergometría", duracionMinutos: 40 },
-        ],
-        sedes: [
-          { id: "S1", nombre: "Sanatorio Finochietto", barrio: "Balvanera" },
-        ],
-        disponibilidades: [
-          { id: "d1", dia: "Lunes", inicio: "09:00", fin: "13:00" },
-          { id: "d2", dia: "Miércoles", inicio: "14:00", fin: "18:00" },
-        ],
-      },
-      {
-        id: "2",
-        usuario: "lcesario",
-        matricula: "77001237",
-        nombre: "Leo Cesario",
-        especialidades: [{ id: 3, nombre: "Pediatría", duracionMinutos: 40 }],
-        practicas: [
-          { id: 201, nombre: "Control Niño Sano", duracionMinutos: 40 },
-          { id: 202, nombre: "Apto Físico Escolar", duracionMinutos: 40 },
-        ],
-        sedes: [
-          { id: "S2", nombre: "Hospital Italiano", barrio: "Almagro" },
-          { id: "S3", nombre: "Centro Diagnóstico Rossi", barrio: "Belgrano" },
-        ],
-        disponibilidades: [
-          { id: "d1", dia: "Martes", inicio: "10:00", fin: "16:00" },
-          { id: "d2", dia: "Jueves", inicio: "10:00", fin: "14:00" },
-        ],
-      },
-    ];
-    this.nextId = 2;
+  constructor() { }
+
+  async getAllMedicos(filtros = {}) {
+    return await MedicoModel.find({ ...filtros, deleted: false });
   }
 
-  // C.reate
-  createMedico(medicoData) {
-    return new Promise((resolve) => {
-      asincronico(() => {
-        const newMedico = {
-          id: String(++this.nextId),
-          ...medicoData,
-        };
-
-        this.medicos.push(newMedico);
-        resolve(newMedico);
-      });
-    });
+  async getMedicoByMatricula(matricula) {
+    return await MedicoModel.findOne({ matricula, deleted: false });
   }
 
-  /* Todas estos metodos tienen "asincronico", funcion definida al final, a la cual se le pasa la arrow function por
-   * parametro, la cual luego es pasada como primer argumento de setTimeout... Y setTimeout la ejecuta luego de
-   * 500 milisegundos, simulando la latencia con la base de datos
-   */
-  // R.ead
-  getAllMedicos(filtros = {}) {
-    return new Promise((resolve) => {
-      asincronico(() => {
-        // 1. Partimos de todos los medicos de la base
-        let resultados = this.medicos;
+  async createMedico(medicoData) {
+    // 1. El repositorio se encarga de buscar los nombres reales
+    // antes de realizar la inserción física en Mongo.
+    const [espDocs, pracDocs, sedeDocs] = await Promise.all([
+      EspecialidadModel.find({ _id: { $in: medicoData.especialidades } }),
+      PracticaModel.find({ _id: { $in: medicoData.practicas } }),
+      SedeModel.find({ _id: { $in: medicoData.sedes } })
+    ]);
 
-        // 2. Si el objeto filtros tiene la propiedad 'especialidades', filtramos
-        if (filtros.especialidades) {
-          resultados = resultados.filter((medico) => {
-            // Buscamos si ALGUNA (.some) de sus especialidades coincide con la buscada.
-            // Usamos toLowerCase() para que no sea sensible a mayus/min
-            return medico.especialidades && medico.especialidades.some(
-              (esp) => esp.nombre.toLowerCase() === filtros.especialidades.toLowerCase()
-            );
-          });
-        }
+    // 2. Mapeamos los datos al formato desnormalizado (ID + Nombre)
+    const datosFinales = {
+      ...medicoData,
+      especialidades: espDocs.map(e => ({ id: e._id, nombre: e.nombre })),
+      practicas: pracDocs.map(p => ({ id: p._id, nombre: p.nombre })),
+      sedes: sedeDocs.map(s => ({ id: s._id, nombre: s.nombre }))
+    };
 
-        // 3. Si el objeto filtros tiene la propiedad 'practicas', filtramos
-        if (filtros.practicas) {
-          resultados = resultados.filter((medico) => {
-            return medico.practicas && medico.practicas.some(
-              (prac) => prac.nombre.toLowerCase() === filtros.practicas.toLowerCase()
-            );
-          });
-        }
-
-        // 4. Devolvemos el array resultante (puede tener muchos, uno, o estar vacío [])
-        resolve(resultados);
-      });
-    });
+    const nuevoMedico = new MedicoModel(datosFinales);
+    return await nuevoMedico.save();
   }
 
-  getMedicoByMatricula(matricula) {
-    return new Promise((resolve) => {
-      asincronico(() => {
-        const foundMedico = this.medicos.find(
-          (medico) => medico.matricula === matricula,
-        );
-        resolve(foundMedico);
-      });
-    });
+  async getMedicoByMatricula(matricula) {
+    return await MedicoModel.findOne({ matricula, deleted: false });
   }
 
-  // U.pdate
-  updateMedicoByMatricula(matricula, medicoUpdateData) {
-    return new Promise((resolve) => {
-      asincronico(() => {
-        const medicoIndex = this.medicos.findIndex(
-          (medico) => medico.matricula === matricula,
-        );
 
-        if (medicoIndex === -1) {
-          return resolve(null);
-        }
-
-        this.medicos[medicoIndex] = {
-          ...this.medicos[medicoIndex],
-          ...medicoUpdateData,
-        };
-
-        resolve(this.medicos[medicoIndex]);
-      });
-    });
+  async updateMedicoByMatricula(matricula, medicoUpdateData) {
+    return await MedicoModel.findOneAndUpdate(
+      { matricula, deleted: false },
+      medicoUpdateData,
+      { returnDocument: 'after' }
+    );
   }
 
-  // D.elete
-  deleteMedicoByMatricula(matricula) {
-    return new Promise((resolve) => {
-      asincronico(() => {
-        const medicoIndex = this.medicos.findIndex(
-          (medico) => medico.matricula === matricula,
-        );
-
-        if (medicoIndex === -1) {
-          return resolve(null);
-        }
-
-        const deletedMedico = this.medicos.splice(medicoIndex, 1)[0];
-        resolve(deletedMedico);
-      });
-    });
+  async deleteMedicoByMatricula(matricula) {
+    // Borrado lógico
+    return await MedicoModel.findOneAndUpdate(
+      { matricula },
+      { deleted: true },
+      { returnDocument: 'after' }
+    );
   }
 
   static instance() {
     this._instance ||= new this();
-
     return this._instance;
   }
-}
-
-function asincronico(callback) {
-  setTimeout(callback, 500);
 }
 
 export default MedicoRepository;

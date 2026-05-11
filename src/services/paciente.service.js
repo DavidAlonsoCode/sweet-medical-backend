@@ -22,42 +22,23 @@ class PacienteService {
         this.pacienteRepository = pacienteRepository;
     }
 
-    // Lógica para crear un paciente.
     createPaciente(pacienteData) {
-
-        // Promise.resolve() genera una promesa que ya nace cumplida.
-        // "PROMESA A".
         return Promise.resolve()
-
-            // Este .then() ataja la "PROMESA A".
-            // y crea automáticamente una PROMESA B
-            // que envuelve al bloque de código de adentro.
             .then(() => {
                 const nuevoPaciente = new Paciente(pacienteData);
 
-
-                // Al poner "return" acá, le estamos diciendo a la PROMESA B: "Che, no te des por terminada hasta que esta cadena interna termine".
-                // "getPacienteByDni" devuelve la PROMESA C.
-                return this.pacienteRepository.getPacienteByDni(nuevoPaciente.dni)
-
-                    // Este .then() ataja la PROMESA C. Llama a pacienteNotExists(),
-                    // la cual hace su validación y escupe la PROMESA D
-                    // (se rechaza si el DNI ya existe, se resuelve si está OK).
+                // 1. Buscamos si el paciente ya existe por DNI
+                return this.pacienteRepository
+                    .getPacienteByDni(nuevoPaciente.dni)
+                    // 2. Validamos (si existe, lanza error)
                     .then((paciente) => pacienteNotExists(nuevoPaciente.dni, paciente))
-
-                    // Este .then() ataja la PROMESA D. Llama a createPaciente() en el
-                    // repo, que guarda el dato en memoria y devuelve la PROMESA E
-                    // (que trae el objeto del paciente ya guardado).
+                    // 3. Mandamos el objeto de dominio al repositorio
                     .then(() => this.pacienteRepository.createPaciente(nuevoPaciente));
             })
-
-            // Como pusimos el "return" al llamar "getPacienteByDni", este último .then() de acá
-            // abajo ataja directamente el resultado de la PROMESA E.
-            // Recibe el "pacienteGuardado", le saca el ".id", y lo retorna.
-            // Al retornar ese ID (que es un string), este .then() lo
-            // envuelve y crea la última promesa de la cadena: la PROMESA F.
-            .then((pacienteGuardado) => pacienteGuardado.id);
+            // 4. Devolvemos el ID
+            .then((pacienteGuardado) => pacienteGuardado._id || pacienteGuardado.id);
     }
+
 
     // Simplemente le pide todos los pacientes al repositorio, teniendo en cuenta la paginacion.
     getPacientes(page, limit) {
@@ -91,7 +72,7 @@ class PacienteService {
 
                 // Vuelve a validar el objeto completo por si algo quedó mal.
                 paciente.validar();
-                
+
                 // Manda a guardar el objeto actualizado.
                 return this.pacienteRepository.updatePacienteByDni(dni, paciente);
             });

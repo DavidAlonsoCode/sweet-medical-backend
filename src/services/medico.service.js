@@ -15,7 +15,7 @@ class MedicoService {
         // Validar que el medico no exista ya, para evitar repetirlo
         return this.medicoRepository
           .getMedicoByMatricula(nuevoMedico.matricula)
-          .then((medico) => medicoNotExists(matricula, medico))
+          .then((medico) => medicoNotExists(nuevoMedico.matricula, medico))
           .then(() => this.medicoRepository.createMedico(nuevoMedico));
       })
       .then((medicoGuardado) => medicoGuardado.id);
