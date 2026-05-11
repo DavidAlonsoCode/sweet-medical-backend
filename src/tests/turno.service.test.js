@@ -8,6 +8,15 @@ describe("TurnoService", () => {
     turnoService = TurnoService.instance();
     turnoService.turnoRepository.turnos = [];
     turnoService.turnoRepository.nextId = 0;
+
+    turnoService.pacienteService.pacienteRepository.pacientes = [];
+    turnoService.pacienteService.pacienteRepository.nextId = 0;
+
+    return turnoService.pacienteService.createPaciente({
+    usuario: "test",
+    dni: "35123456",
+    nombre: "Paciente Test"
+    });
   });
 
   /*    test("debería fallar si faltan campos", () => {
@@ -31,7 +40,10 @@ describe("TurnoService", () => {
     // Le pasamos el formato de un turno correcto y datos validos
     return turnoService
       .createTurno({
-        matriculaMedico: "77001234", // Usamos los datos de FedeScarpa
+        pacienteDni: "35123456",
+        medicoMatricula: "77001234", // <- CORREGIDO
+        sede: "Sanatorio Finochietto", // <- NUEVO REQUISITO
+        especialidad: "Cardiología",   // <- NUEVO REQUISITO
         fecha: "11-05-2026",
         hora: "10:00",
       })
@@ -45,7 +57,10 @@ describe("TurnoService", () => {
     // Le pasamos el formato de un turno correcto y datos NO validos
     return turnoService
       .createTurno({
-        matriculaMedico: "999999", // La matricula no existe
+        pacienteDni: "35123456",
+        medicoMatricula: "999999", // La matricula no existe
+        sede: "Sanatorio Finochietto",
+        especialidad: "Cardiología",
         fecha: "11-05-2026",
         hora: "10:00",
       })
@@ -77,7 +92,10 @@ describe("TurnoService", () => {
   test("deberia devolver un turno existente", () => {
     return turnoService
       .createTurno({
-        matriculaMedico: "77001234",
+        pacienteDni: "35123456",
+        medicoMatricula: "77001234",
+        sede: "Sanatorio Finochietto",
+        especialidad: "Cardiología",
         fecha: "11-05-2026",
         hora: "10:00",
       })
@@ -105,21 +123,45 @@ describe("TurnoService", () => {
       );
   });
 
+  test("deberia devolver un turno existente", () => {
+      return turnoService
+          .createTurno({
+              pacienteDni: "35123456",
+              medicoMatricula: "77001234",
+              sede: "Sanatorio Finochietto",
+              especialidad: "Cardiología",
+              fecha: "11-05-2026",
+              hora: "10:00",
+          })
+          .then((id) => {
+              // Lo creamos y automaticamente lo buscamos
+              return turnoService.getTurnoById(id);
+          })
+          .then((turno) => {
+              // Tiene que devolver el turno
+              expect(turno).toBeDefined();
+              expect(turno.id).toBeDefined();
+          });
+  });
+
   test("debería cancelar un turno correctamente", () => {
-    return turnoService
-      .createTurno({
-        matriculaMedico: "77001234",
-        fecha: "11-05-2026",
-        hora: "11:00",
-      })
-      .then((id) => {
-        // Lo creamos y automaticamente lo cancelamos
-        return turnoService.cancelTurno(id);
-      })
-      .then((turnoCanceladoId) => {
-        // Tiene que devolver el id del turno cancelado
-        expect(turnoCanceladoId).toBeDefined();
-      });
+      return turnoService
+          .createTurno({
+              pacienteDni: "35123456",
+              medicoMatricula: "77001234",
+              sede: "Sanatorio Finochietto",
+              especialidad: "Cardiología",
+              fecha: "11-05-2026",
+              hora: "11:00",
+          })
+          .then((id) => {
+              // Lo creamos y automaticamente lo cancelamos
+              return turnoService.cancelTurno(id);
+          })
+          .then((turnoCanceladoId) => {
+              // Tiene que devolver el id del turno cancelado
+              expect(turnoCanceladoId).toBeDefined();
+          });
   });
 
   test("debería fallar si intento cancelar con menos de 1 hora de anticipación", () => {
@@ -130,7 +172,7 @@ describe("TurnoService", () => {
     // Solo para el test, inyectamos un turno directo a turnoRepository con el formato que utiliza
     return turnoService.turnoRepository
       .createTurno({
-        matriculaMedico: "77001234",
+        medicoMatricula: "77001234",
         fechaHora: fechaFuturaCercana,
       })
       .then((turno) => {

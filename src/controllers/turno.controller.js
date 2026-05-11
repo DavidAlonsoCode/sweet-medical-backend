@@ -16,7 +16,7 @@ class TurnoController {
 
   getAllTurnos(req, res, next) {
     return this.turnoService
-      .getTurnos()
+      .getTurnos(req.query) //Medico(matricula), Paciente(dni), Especialidad(str), Práctica(str), Sede de atención(str), Rango de fechas
       .then((turnos) => res.status(200).json(turnos))
       .catch((error) =>
         res.status(error.statusCode || 400).json({ message: error.message }),
@@ -45,14 +45,17 @@ class TurnoController {
       );
   }
 
-  getTurnosByMedicoMatricula(req, res, next) {
-    const { matriculaMedico } = req.params;
+  markTurnoAsRealizado(req, res, next) {
+    const { id } = req.params;
+
     return this.turnoService
-      .getTurnosByMedicoMatricula(matriculaMedico)
-      .then((turnos) => res.status(200).json(turnos))
-      .catch((error) =>
-        res.status(error.statusCode || 400).json({ message: error.message }),
-      );
+      .marcarTurnoComoRealizado(id)
+      .then((idActualizado) => {
+        res.status(200).json({
+          message: `El turno con ID ${idActualizado} ha sido marcado como REALIZADO correctamente.`,
+        });
+      })
+      .catch(next);
   }
 
   static instance() {

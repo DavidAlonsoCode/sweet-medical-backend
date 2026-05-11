@@ -7,19 +7,19 @@ class MedicoRepository {
         matricula: "77001234",
         nombre: "Fede Scarpa",
         especialidades: [
-          { id: 1, nombre: "Cardiología" },
-          { id: 2, nombre: "Medicina Interna" },
+          { id: 1, nombre: "Cardiología", duracionMinutos: 40 },
+          { id: 2, nombre: "Medicina Interna", duracionMinutos: 40 },
         ],
         practicas: [
-          { id: 101, nombre: "Electrocardiograma" },
-          { id: 102, nombre: "Ergometría" },
+          { id: 101, nombre: "Electrocardiograma", duracionMinutos: 40 },
+          { id: 102, nombre: "Ergometría", duracionMinutos: 40 },
         ],
         sedes: [
           { id: "S1", nombre: "Sanatorio Finochietto", barrio: "Balvanera" },
         ],
         disponibilidades: [
-          { dia: "Lunes", inicio: "09:00", fin: "13:00" },
-          { dia: "Miércoles", inicio: "14:00", fin: "18:00" },
+          { id: "d1", dia: "Lunes", inicio: "09:00", fin: "13:00" },
+          { id: "d2", dia: "Miércoles", inicio: "14:00", fin: "18:00" },
         ],
       },
       {
@@ -27,39 +27,22 @@ class MedicoRepository {
         usuario: "lcesario",
         matricula: "77001237",
         nombre: "Leo Cesario",
-        especialidades: [{ id: 3, nombre: "Pediatría" }],
+        especialidades: [{ id: 3, nombre: "Pediatría", duracionMinutos: 40 }],
         practicas: [
-          { id: 201, nombre: "Control Niño Sano" },
-          { id: 202, nombre: "Apto Físico Escolar" },
+          { id: 201, nombre: "Control Niño Sano", duracionMinutos: 40 },
+          { id: 202, nombre: "Apto Físico Escolar", duracionMinutos: 40 },
         ],
         sedes: [
           { id: "S2", nombre: "Hospital Italiano", barrio: "Almagro" },
           { id: "S3", nombre: "Centro Diagnóstico Rossi", barrio: "Belgrano" },
         ],
         disponibilidades: [
-          { dia: "Martes", inicio: "10:00", fin: "16:00" },
-          { dia: "Jueves", inicio: "10:00", fin: "14:00" },
-        ],
-      },
-      {
-        id: "3",
-        usuario: "mfernandez",
-        matricula: "123456",
-        nombre: "Mateo Fernandez",
-        especialidades: [
-          { id: 4, nombre: "Oftalmologia" },
-          { id: 5, nombre: "Otorrinolaringología" },
-        ],
-        practicas: [],
-        sedes: [{ id: "S2", nombre: "Hospital Italiano", barrio: "Almagro" }],
-        disponibilidades: [
-          { dia: "Lunes", inicio: "09:00", fin: "18:00" },
-          { dia: "Martes", inicio: "10:00", fin: "14:00" },
-          { dia: "Viernes", inicio: "10:00", fin: "14:00" },
+          { id: "d1", dia: "Martes", inicio: "10:00", fin: "16:00" },
+          { id: "d2", dia: "Jueves", inicio: "10:00", fin: "14:00" },
         ],
       },
     ];
-    this.nextId = 3;
+    this.nextId = 2;
   }
 
   // C.reate
@@ -82,11 +65,34 @@ class MedicoRepository {
    * 500 milisegundos, simulando la latencia con la base de datos
    */
   // R.ead
-  getAllMedicos() {
+  getAllMedicos(filtros = {}) {
     return new Promise((resolve) => {
       asincronico(() => {
-        //falta el caso de reject en todas las funciones
-        resolve(this.medicos);
+        // 1. Partimos de todos los medicos de la base
+        let resultados = this.medicos;
+
+        // 2. Si el objeto filtros tiene la propiedad 'especialidades', filtramos
+        if (filtros.especialidades) {
+          resultados = resultados.filter((medico) => {
+            // Buscamos si ALGUNA (.some) de sus especialidades coincide con la buscada.
+            // Usamos toLowerCase() para que no sea sensible a mayus/min
+            return medico.especialidades && medico.especialidades.some(
+              (esp) => esp.nombre.toLowerCase() === filtros.especialidades.toLowerCase()
+            );
+          });
+        }
+
+        // 3. Si el objeto filtros tiene la propiedad 'practicas', filtramos
+        if (filtros.practicas) {
+          resultados = resultados.filter((medico) => {
+            return medico.practicas && medico.practicas.some(
+              (prac) => prac.nombre.toLowerCase() === filtros.practicas.toLowerCase()
+            );
+          });
+        }
+
+        // 4. Devolvemos el array resultante (puede tener muchos, uno, o estar vacío [])
+        resolve(resultados);
       });
     });
   }

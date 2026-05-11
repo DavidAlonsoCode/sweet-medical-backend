@@ -21,8 +21,8 @@ class MedicoService {
       .then((medicoGuardado) => medicoGuardado.id);
   }
 
-  getMedicos() {
-    return this.medicoRepository.getAllMedicos();
+  getMedicos(filtros = {}) {
+    return this.medicoRepository.getAllMedicos(filtros);
   }
 
   getMedicoByMatricula(matricula) {
@@ -38,17 +38,6 @@ class MedicoService {
       .then((medicoData) => medicoExists(matricula, medicoData))
       .then((medicoData) => {
         const medico = new Medico(medicoData);
-
-        // Validar la disponibilidad si es parte del update
-        if (
-          medicoUpdateData.disponibilidades &&
-          Array.isArray(medicoUpdateData.disponibilidades)
-        ) {
-          medico.disponibilidades = [];
-          medicoUpdateData.disponibilidades.forEach((disp) => {
-            medico.agregarDisponibilidad(disp.dia, disp.inicio, disp.fin);
-          });
-        }
 
         const camposEditables = [
           "nombre",
@@ -74,6 +63,67 @@ class MedicoService {
     return this.medicoRepository
       .deleteMedicoByMatricula(matricula)
       .then((medico) => medicoExists(matricula, medico));
+  }
+
+
+  getDisponibilidadesByMatricula(matricula) {
+    return this.getMedicoByMatricula(matricula)
+      .then((medico) => medico.disponibilidades);
+  }
+
+  addDisponibilidadToMedico(matricula, dispData) {
+    return this.medicoRepository.getMedicoByMatricula(matricula)
+      .then((medicoData) => medicoExists(matricula, medicoData))
+      .then((medicoData) => {
+        const medico = new Medico(medicoData);
+        const newId = medico.agregarDisponibilidad(null, dispData.dia, dispData.inicio, dispData.fin);
+
+        return this.medicoRepository.updateMedicoByMatricula(matricula, medico).then(() => newId);
+      });
+  }
+
+  updateDisponibilidad(matricula, idDisp, dispData) {
+    return this.medicoRepository.getMedicoByMatricula(matricula)
+      .then((medicoData) => medicoExists(matricula, medicoData))
+      .then((medicoData) => {
+        const medico = new Medico(medicoData);
+        medico.modificarDisponibilidad(idDisp, dispData.dia, dispData.inicio, dispData.fin);
+
+        return this.medicoRepository.updateMedicoByMatricula(matricula, medico);
+      });
+  }
+
+  deleteDisponibilidad(matricula, idDisp) {
+    return this.medicoRepository.getMedicoByMatricula(matricula)
+      .then((medicoData) => medicoExists(matricula, medicoData))
+      .then((medicoData) => {
+        const medico = new Medico(medicoData);
+        medico.eliminarDisponibilidad(idDisp);
+
+        return this.medicoRepository.updateMedicoByMatricula(matricula, medico);
+      });
+  }
+
+  addServicioToMedico(matricula, servicioData) {
+    return this.getMedicoByMatricula(matricula).then((medico) => {
+      // medico ya es una instancia de la clase Medico (gracias a getMedicoByMatricula)
+      const id = medico.agregarServicio(servicioData.tipo, servicioData.nombre, servicioData.duracionMinutos);
+      return this.medicoRepository.updateMedicoByMatricula(matricula, medico).then(() => id);
+    });
+  }
+
+  updateServicioMedico(matricula, idServicio, servicioData) {
+    return this.getMedicoByMatricula(matricula).then((medico) => {
+      medico.modificarServicio(servicioData.tipo, idServicio, servicioData.nombre, servicioData.duracionMinutos);
+      return this.medicoRepository.updateMedicoByMatricula(matricula, medico);
+    });
+  }
+
+  deleteServicioMedico(matricula, idServicio, tipo) {
+    return this.getMedicoByMatricula(matricula).then((medico) => {
+      medico.eliminarServicio(tipo, idServicio);
+      return this.medicoRepository.updateMedicoByMatricula(matricula, medico);
+    });
   }
 
   static instance() {

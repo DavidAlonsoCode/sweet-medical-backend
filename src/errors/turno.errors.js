@@ -14,6 +14,24 @@ class TurnoMissingFieldsError extends TurnoError {
   }
 }
 
+class TurnoMandatoryFieldError extends TurnoError {
+  constructor(campo) {
+    super(
+      `Faltan datos obligatorios para crear el turno: el campo ${campo} es requerido.`,
+      400
+    );
+  }
+}
+
+class TurnoServiceRequiredError extends TurnoError {
+  constructor() {
+    super(
+      `Faltan datos obligatorios: el turno debe tener asociada una especialidad o una práctica.`,
+      400
+    );
+  }
+}
+
 class TurnoValidationError extends TurnoError {
   constructor(issues) {
     const messages = issues.map((issue) => issue.message).join(" ");
@@ -57,6 +75,25 @@ class TurnoDuplicatedError extends TurnoError {
   }
 }
 
+class TurnoEnFuturoError extends TurnoError {
+  constructor(id, fechaHora) {
+    super(
+      `El turno con ID ${id} programado para el ${fechaHora.toLocaleString()} no puede marcarse como realizado porque aún no ha ocurrido.`,
+      400
+    );
+  }
+}
+
+class MedicoNoBrindaServicioError extends TurnoError {
+  constructor(matricula, servicio) {
+    super(
+      `El médico con matrícula ${matricula} no brinda el servicio solicitado (${servicio}).`,
+      400
+    );
+  }
+}
+
+
 export {
   MedicoNoDisponibleError,
   TurnoCancelationTimeError,
@@ -65,4 +102,8 @@ export {
   TurnoNotFoundError,
   TurnoValidationError,
   TurnoDuplicatedError,
+  TurnoEnFuturoError,
+  TurnoMandatoryFieldError,
+  TurnoServiceRequiredError,
+  MedicoNoBrindaServicioError
 };
