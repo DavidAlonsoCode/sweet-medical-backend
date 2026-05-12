@@ -1,0 +1,19 @@
+meta {
+  name: Crear Notificacion
+  type: http
+  seq: 1
+}
+
+post {
+  url: http://localhost:3000/notificaciones
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "destinatario": "paciente1",
+    "remitente": "sistema",
+    "mensaje": "Su turno ha sido confirmado exitosamente."
+  }
+}

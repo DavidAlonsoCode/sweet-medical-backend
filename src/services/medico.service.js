@@ -1,6 +1,6 @@
 import Medico from "../domain/Medico.js";
 import MedicoRepository from "../repositories/medico.repository.js";
-import { medicoExists, medicoNotExists } from "../validators/medicoExists.js";
+import { medicoExists, medicoNotExists } from "../validators/medicoDisponibilidad.js";
 
 class MedicoService {
   constructor({ medicoRepository = MedicoRepository.instance() } = {}) {
@@ -21,9 +21,18 @@ class MedicoService {
       .then((medicoGuardado) => medicoGuardado.id);
   }
 
-  getMedicos(filtros = {}) {
-    return this.medicoRepository.getAllMedicos(filtros);
-  }
+    getMedicos(filtros = {}) {
+        const page = parseInt(filtros.page) || 1;
+        const limit = parseInt(filtros.limit) || 10;
+
+        return this.medicoRepository.getAllMedicos(filtros, page, limit)
+            .then((resultado) => {
+                return {
+                    data: resultado.data.map((data) => new Medico(data)),
+                    meta: resultado.meta
+                };
+            });
+    }
 
   getMedicoByMatricula(matricula) {
     return this.medicoRepository

@@ -16,7 +16,7 @@ class TurnoController {
 
   getAllTurnos(req, res, next) {
     return this.turnoService
-      .getTurnos(req.query) //Medico(matricula), Paciente(dni), Especialidad(str), Práctica(str), Sede de atención(str), Rango de fechas
+      .getTurnos(req.query) //Medico(matricula), Paciente(dni), Especialidad(str), Práctica(str), Sede de atención(str), Rango de fechas, Historico
       .then((turnos) => res.status(200).json(turnos))
       .catch((error) =>
         res.status(error.statusCode || 400).json({ message: error.message }),
@@ -57,6 +57,31 @@ class TurnoController {
       })
       .catch(next);
   }
+
+  cambiarHorarioTurno(req, res, next) {
+      const { id } = req.params;
+      const { fecha, hora } = req.body;
+
+      return this.turnoService
+          .cambiarHorarioTurno(id, fecha, hora)
+          .then((idActualizado) => {
+              res.status(200).json({
+                  message: `El horario del turno con ID ${idActualizado} ha sido modificado exitosamente.`,
+              });
+          })
+          .catch((error) =>
+              res.status(error.statusCode || 400).json({ message: error.message }),
+          );
+  }
+
+    getTurnosDisponibles(req, res, next) {
+        return this.turnoService
+            .buscarTurnosDisponibles(req.query)
+            .then((turnos) => res.status(200).json(turnos))
+            .catch((error) =>
+                res.status(error.statusCode || 400).json({ message: error.message }),
+            );
+    }
 
   static instance() {
     this._instance ||= new this();
