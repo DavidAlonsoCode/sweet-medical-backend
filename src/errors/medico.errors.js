@@ -60,6 +60,12 @@ class ServicioNoEncontrado extends MedicoError {
   }
 }
 
+class FiltroInvalidoError extends MedicoError {
+  constructor(filtro) {
+    super(400, `El valor ingresado para el filtro '${filtro}' no es un ID válido.`);
+  }
+}
+
 export {
   MedicoError,
   MedicoNotFoundError,
@@ -69,5 +75,6 @@ export {
   DisponibilidadNoEncontradaError,
   DisponibilidadSuperpuestaError,
   ServicioNoValido,
-  ServicioNoEncontrado
+  ServicioNoEncontrado,
+  FiltroInvalidoError
 };
