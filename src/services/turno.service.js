@@ -22,105 +22,41 @@ class TurnoService {
   }
 
   createTurno(turnoData) {
-      const {
-          pacienteDni,
-          medicoMatricula,
-          fecha,
-          hora,
-          especialidad,
-          practica,
-          sede
-      } = turnoData;
-
-      const [day, month, year] = fecha.split("-").map(Number);
-      const [hours, minutes] = hora.split(":").map(Number);
-      const fechaHoraTurno = new Date(year, month - 1, day, hours, minutes);
-
     return Promise.resolve()
-      .then(() => this.pacienteService.getPacienteByDni(pacienteDni))
-      .then(() => this.medicoService.getMedicoByMatricula(medicoMatricula))
-      .then((medico) => {
-        // Valido la SEDE
-        const trabajaEnSede =
-          medico.sedes &&
-          medico.sedes.some(
-            (s) => s.nombre.toLowerCase() === sede.toLowerCase(),
-          );
-        if (!trabajaEnSede) {
-          throw new MedicoNoBrindaServicioError(
-            medico.matricula || medicoMatricula,
-            sede,
-          );
-        }
-
-        // Valido la ESPECIALIDAD
-        if (especialidad) {
-          const ofreceEspecialidad =
-            medico.especialidades &&
-            medico.especialidades.some(
-              (esp) => esp.nombre.toLowerCase() === especialidad.toLowerCase(),
-            );
-          if (!ofreceEspecialidad) {
-            throw new MedicoNoBrindaServicioError(
-              medico.matricula || medicoMatricula,
-              especialidad,
-            );
-          }
-        }
-
-        // Valido la PRACTICA
-        if (practica) {
-          const ofrecePractica =
-            medico.practicas &&
-            medico.practicas.some(
-              (prac) => prac.nombre.toLowerCase() === practica.toLowerCase(),
-            );
-          if (!ofrecePractica) {
-            throw new MedicoNoBrindaServicioError(
-              medico.matricula || medicoMatricula,
-              practica,
-            );
-          }
-        }
-
-        // Validación de Horarios
-        return (
-          medicoAvailable(medico, fechaHoraTurno)
-            .then(() => this.turnoRepository.getAllTurnos({ medicoMatricula }))
-            // "medico" como tercer parámetro a medicoHasTurno para tener duracion de turno
-            .then((turnosMedico) =>
-              medicoHasTurno(turnosMedico, fechaHoraTurno, medico),
-            )
-        );
-      })
       .then(() => {
-        // Si OK, guardamos el turno
-        const nuevoTurno = new Turno({
-          pacienteDni,
-          medicoMatricula,
-          especialidad,
-          practica,
-          sede,
-          fechaHora: fechaHoraTurno,
-        });
-        return this.turnoRepository.createTurno({
-          pacienteDni: nuevoTurno.pacienteDni,
-          medicoMatricula: nuevoTurno.medicoMatricula,
-          especialidad: nuevoTurno.especialidad,
-          practica: nuevoTurno.practica,
-          sede: nuevoTurno.sede,
-          fechaHora: nuevoTurno.fechaHora,
-        });
+        const nuevoTurno = new Turno(turnoData);
+
+        return Promise.all([
+          this.pacienteService.getPacienteByDni(nuevoTurno.pacienteDni),
+          this.medicoService.getMedicoByMatricula(nuevoTurno.medicoMatricula)
+        ]).then(([paciente, medico]) => {
+
+          this._validarRequisitosMedico(medico, nuevoTurno);
+
+          return medicoAvailable(medico, nuevoTurno.fechaHora)
+            .then(() => this.turnoRepository.getAllTurnos({ medicoMatricula: medico.matricula }))
+            .then((turnos) => medicoHasTurno(turnos, nuevoTurno.fechaHora, medico));
+        })
+          .then(() => this.turnoRepository.createTurno(nuevoTurno));
       })
-      .then((turnoCreado) => {
-        // Evento: Al reservar un turno, se notifica al médico
-        this.notificacionService.createNotificacion({
-          destinatario: medicoMatricula,
-          remitente: "sistema",
-          mensaje: `Se ha solicitado un nuevo turno para la fecha ${fecha} a las ${hora}.`,
-        });
-        return turnoCreado.id;
-      });
+      .then((turnoGuardado) => turnoGuardado.id);
+  }
+
+  _validarRequisitosMedico(medico, turno) {
+    // 1. Validar Sede
+    const trabajaSede = medico.sedes?.some(s => s.id.toString() === turno.sede);
+    if (!trabajaSede) throw new MedicoNoBrindaServicioError(medico.matricula, turno.sede);
+
+    // 2. Validar Práctica
+    if (turno.practica) {
+      const tienePrac = medico.practicas?.some(p => p.id.toString() === turno.practica);
+      if (!tienePrac) throw new MedicoNoBrindaServicioError(medico.matricula, turno.practica);
+    }
+
+    // 3. Validar Especialidad
+    const tieneEsp = medico.especialidades?.some(e => e.id.toString() === turno.especialidad);
+    if (!tieneEsp) throw new MedicoNoBrindaServicioError(medico.matricula, turno.especialidad);
+
   }
 
   getTurnos(filtros = {}) {

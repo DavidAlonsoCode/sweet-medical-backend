@@ -1,14 +1,16 @@
 import app from "./app.js";
+import { connectDB } from './database.js';
 
-const PORT = 3000;
-const HOST = "localhost";
+connectDB().then(() => {
+  const HOST = "localhost";
+  const PORT = process.env.PORT || 3000;
 
-// Se abre el puerto 3000 local para recibir requests
-app.listen(PORT, HOST, () => {
-  //medicos
-  console.log(`🚀 Servidor corriendo en http://${HOST}:${PORT}`);
-  console.log(`\n📋 Endpoints disponibles:`);
-  console.log(`   GET    http://${HOST}:${PORT}/healthcheck`); // Health Check
+  // Se abre el puerto 3000 local para recibir requests
+  app.listen(PORT, HOST, () => {
+    //medicos
+    console.log(`🚀 Servidor corriendo en http://${HOST}:${PORT}`);
+    console.log(`\n📋 Endpoints disponibles:`);
+    console.log(`   GET    http://${HOST}:${PORT}/healthcheck`); // Health Check
 
   console.log(`\n--- Endpoints de Médicos ---`);
   console.log(`   GET    http://${HOST}:${PORT}/medicos`);
@@ -42,11 +44,12 @@ app.listen(PORT, HOST, () => {
   console.log(`   PATCH  http://${HOST}:${PORT}/notificaciones/:id/leida`);
   console.log(`   GET    http://${HOST}:${PORT}/turnos/disponibles/busqueda`);
 
-  console.log(`\n--- Endpoints de Pacientes ---`);
-  console.log(`   GET    http://${HOST}:${PORT}/pacientes`);
-  console.log(`   GET    http://${HOST}:${PORT}/pacientes?page=1&limit=10`);
-  console.log(`   GET    http://${HOST}:${PORT}/pacientes/:dni`);
-  console.log(`   POST   http://${HOST}:${PORT}/pacientes`);
-  console.log(`   PUT    http://${HOST}:${PORT}/pacientes/:dni`);
-  console.log(`   DELETE http://${HOST}:${PORT}/pacientes/:dni`);
+    console.log(`\n--- Endpoints de Pacientes ---`);
+    console.log(`   GET    http://${HOST}:${PORT}/pacientes`);
+    console.log(`   GET    http://${HOST}:${PORT}/pacientes?page=1&limit=10`);
+    console.log(`   GET    http://${HOST}:${PORT}/pacientes/:dni`);
+    console.log(`   POST   http://${HOST}:${PORT}/pacientes`);
+    console.log(`   PUT    http://${HOST}:${PORT}/pacientes/:dni`);
+    console.log(`   DELETE http://${HOST}:${PORT}/pacientes/:dni`);
+  });
 });
