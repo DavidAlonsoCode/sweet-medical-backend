@@ -14,23 +14,23 @@ class MedicoRepository {
     return await MedicoModel.findOne({ matricula, deleted: false });
   }
 
-  async createTurno(turnoData) {
-    const [espDoc, pracDoc, sedeDoc] = await Promise.all([
-      turnoData.especialidad ? EspecialidadModel.findById(turnoData.especialidad) : null,
-      turnoData.practica ? PracticaModel.findById(turnoData.practica) : null,
-      SedeModel.findById(turnoData.sede)
-    ]);
+  async createMedico(medicoData) {
+  const [espDocs, pracDocs, sedeDocs] = await Promise.all([
+    EspecialidadModel.find({ _id: { $in: medicoData.especialidades } }),
+    PracticaModel.find({ _id: { $in: medicoData.practicas } }),
+    SedeModel.find({ _id: { $in: medicoData.sedes } })
+  ]);
 
-    const datosFinales = {
-      ...turnoData,
-      especialidad: espDoc ? { id: espDoc._id, nombre: espDoc.nombre } : null,
-      practica: pracDoc ? { id: pracDoc._id, nombre: pracDoc.nombre } : null,
-      sede: { id: sedeDoc._id, nombre: sedeDoc.nombre }
-    };
+  const datosFinales = {
+    ...medicoData,
+    especialidades: espDocs.map(e => ({ id: e._id, nombre: e.nombre })),
+    practicas: pracDocs.map(p => ({ id: p._id, nombre: p.nombre })),
+    sedes: sedeDocs.map(s => ({ id: s._id, nombre: s.nombre }))
+  };
 
-    const nuevoTurno = new TurnoModel(datosFinales);
-    return await nuevoTurno.save();
-  }
+  const nuevoMedico = new MedicoModel(datosFinales);
+  return await nuevoMedico.save();
+}
 
   async getMedicoByMatricula(matricula) {
     return await MedicoModel.findOne({ matricula, deleted: false });
@@ -58,6 +58,8 @@ class MedicoRepository {
     this._instance ||= new this();
     return this._instance;
   }
+
+  
 }
 
 export default MedicoRepository;
