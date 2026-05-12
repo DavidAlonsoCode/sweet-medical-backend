@@ -18,7 +18,6 @@ const diasSemana = [
 ];
 
 class Medico {
-  // Recibir los datos del JSON
   constructor({
     usuario,
     matricula,
@@ -76,44 +75,40 @@ class Medico {
   }
 
   agregarDisponibilidad(id, dia, inicio, fin) {
-    // Validar franja
-    if (inicio >= fin) {
-      throw new DisponibilidadInvalidaError();
-    }
+    if (inicio >= fin) throw new DisponibilidadInvalidaError();
 
-    // Que no se superponga con otra disponibilidad
-    const superpone = this.disponibilidades.some(
-      (d) =>
-        d.dia === dia &&
-        ((inicio >= d.inicio && inicio < d.fin) ||
-          (fin > d.inicio && fin <= d.fin)),
-    );
+    const idAsignado = id || `d_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
 
-    if (superpone) {
-      throw new DisponibilidadSuperpuestaError();
-    }
+    const superpone = this.disponibilidades.some((disp) => {
+      return (
+        disp.dia === dia &&
+        inicio < disp.fin &&
+        fin > disp.inicio
+      );
+    });
 
-    const newId = id || `d_${Date.now()}`;
-    this.disponibilidades.push({ id: newId, dia, inicio, fin });
-    return newId;
+    if (superpone) throw new DisponibilidadSuperpuestaError();
+
+    // Guardamos con el ID asignado
+    this.disponibilidades.push({ id: idAsignado, dia, inicio, fin });
   }
 
   modificarDisponibilidad(idDisp, dia, inicio, fin) {
     if (inicio >= fin) throw new DisponibilidadInvalidaError();
 
-    // Filtramos la disponibilidad actual para no compararla consigo misma al buscar superposición
-    const otrasDisponibilidades = this.disponibilidades.filter(d => d.id !== idDisp);
+    const index = this.disponibilidades.findIndex((d) => d.id === idDisp);
+    if (index === -1) throw new DisponibilidadNoEncontradaError(idDisp);
 
-    const superpone = otrasDisponibilidades.some(
-      (d) =>
-        d.dia === dia &&
-        ((inicio >= d.inicio && inicio < d.fin) || (fin > d.inicio && fin <= d.fin)),
-    );
+    const superpone = this.disponibilidades.some((disp) => {
+      return (
+        disp.id !== idDisp &&
+        disp.dia === dia &&
+        inicio < disp.fin &&
+        fin > disp.inicio
+      );
+    });
 
     if (superpone) throw new DisponibilidadSuperpuestaError();
-
-    const index = this.disponibilidades.findIndex(d => d.id === idDisp);
-    if (index === -1) throw new DisponibilidadNoEncontradaError(idDisp);
 
     this.disponibilidades[index] = { id: idDisp, dia, inicio, fin };
   }
@@ -145,28 +140,30 @@ class Medico {
   }
 
 
-    agregarServicio(tipo, nombre, duracionMinutos, costo) {
-        const nuevoId = Date.now();
-        const nuevoServicio = { id: nuevoId, nombre, duracionMinutos, costo }; // Agregamos costo
+  agregarServicio(tipo, servicio) {
+    const { id, nombre } = servicio;
+    const coleccion = tipo === "especialidad" ? this.especialidades : this.practicas;
 
-        if (tipo === "especialidad") {
-            this.especialidades.push(nuevoServicio);
-        } else if (tipo === "practica") {
-            this.practicas.push(nuevoServicio);
-        } else {
-            throw new ServicioNoValido();
-        }
-        return nuevoId;
+    if (tipo !== "especialidad" && tipo !== "practica") throw new ServicioNoValido();
+
+    const yaExiste = coleccion.some(s => String(s.id) === String(id));
+    if (yaExiste) throw new Error(`El médico ya cuenta con: ${nombre}`);
+
+    coleccion.push(servicio);
+    return id;
+  }
+
+  modificarServicio(tipo, idServicio, nuevosDatos) {
+    const coleccion = tipo === "especialidad" ? this.especialidades : this.practicas;
+    const servicio = coleccion.find(s => String(s.id) === String(idServicio));
+    if (!servicio) throw new ServicioNoEncontrado(idServicio);
+    if (nuevosDatos.duracionMinutos !== undefined) {
+      servicio.duracionMinutos = nuevosDatos.duracionMinutos;
     }
-
-    modificarServicio(tipo, idServicio, nombre, duracionMinutos, costo) {
-        const coleccion = tipo === "especialidad" ? this.especialidades : this.practicas;
-        const index = coleccion.findIndex(s => String(s.id) === String(idServicio));
-
-        if (index === -1) throw new ServicioNoEncontrado(idServicio);
-
-        coleccion[index] = { id: idServicio, nombre, duracionMinutos, costo };
+    if (nuevosDatos.costo !== undefined) {
+      servicio.costo = nuevosDatos.costo;
     }
+  }
 
   eliminarServicio(tipo, idServicio) {
     if (tipo === "especialidad") {

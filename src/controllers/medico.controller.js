@@ -82,7 +82,7 @@ class MedicoController {
 
   deleteServicio(req, res, next) {
     const { matricula, idServicio } = req.params;
-    const { tipo } = req.query; // Para DELETE solemos usar query params: ?tipo=especialidad
+    const { tipo } = req.query;
     return this.medicoService.deleteServicioMedico(matricula, idServicio, tipo)
       .then(() => res.status(204).send())
       .catch(next);
