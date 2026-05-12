@@ -5,7 +5,11 @@ meta {
 }
 
 get {
-  url: http://localhost:3000/notificaciones/sin-leer/paciente1
+  url: http://localhost:3000/notificaciones/sin-leer/:usuario
   body: none
   auth: none
+}
+
+params:path {
+  usuario: 35123456
 }

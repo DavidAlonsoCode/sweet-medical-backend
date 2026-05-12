@@ -147,7 +147,7 @@ class TurnoService {
       .then((canceledTurno) => {
         // Ante cancelaciones, se notifica a la contraparte
         this.notificacionService.createNotificacion({
-          destinatario: canceledTurno.matriculaMedico, // aca notificariamos también al paciente
+          destinatario: canceledTurno.medicoMatricula, // aca notificariamos también al paciente
           remitente: "sistema",
           mensaje: `El turno asignado para la fecha ${canceledTurno.fechaHora} ha sido cancelado.`,
         });

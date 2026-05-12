@@ -97,6 +97,12 @@ class TurnoRepository {
           });
         }
 
+        // Filtro Histórico / Estado
+        // Si NO piden el histórico explícitamente, por defecto mostramos solo los RESERVADOS.
+          if (!filtros.historico || filtros.historico === 'false') {
+              resultados = resultados.filter(t => t.estado === "RESERVADO");
+          }
+
         resolve(resultados);
       });
     });
