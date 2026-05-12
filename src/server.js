@@ -34,6 +34,12 @@ app.listen(PORT, HOST, () => {
   console.log(`   POST   http://${HOST}:${PORT}/turnos`);
   console.log(`   PATCH http://${HOST}:${PORT}/turnos/:id/realizado`);
   console.log(`   DELETE http://${HOST}:${PORT}/turnos/:id`);
+  
+  console.log(`\n--- Endpoints de Notificaciones ---`);
+  console.log(`   POST   http://${HOST}:${PORT}/notificaciones`);
+  console.log(`   GET    http://${HOST}:${PORT}/notificaciones/sin-leer/:usuario`);
+  console.log(`   GET    http://${HOST}:${PORT}/notificaciones/leidas/:usuario`);
+  console.log(`   PATCH  http://${HOST}:${PORT}/notificaciones/:id/leida`);
   console.log(`   GET    http://${HOST}:${PORT}/turnos/disponibles/busqueda`);
 
   console.log(`\n--- Endpoints de Pacientes ---`);
