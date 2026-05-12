@@ -6,25 +6,25 @@ const medicoSchema = new mongoose.Schema({
     usuario: { type: String, required: true },
     matricula: { type: String, required: true, unique: true },
     nombre: { type: String, required: true },
+
     especialidades: [{
-        _id: false, // Evita que Mongo cree un sub-id para esto
+        _id: false,
         id: { type: mongoose.Schema.Types.ObjectId, ref: 'Especialidad' },
-        nombre: String
+        nombre: String,
+        duracionMinutos: Number,
+        costo: Number
     }],
 
     practicas: [{
         _id: false,
         id: { type: mongoose.Schema.Types.ObjectId, ref: 'Practica' },
-        nombre: String
-    }],
-
-    sedes: [{
-        _id: false,
-        id: { type: mongoose.Schema.Types.ObjectId, ref: 'Sede' },
-        nombre: String
+        nombre: String,
+        duracionMinutos: Number,
+        costo: Number
     }],
 
     disponibilidades: [{
+        _id: false,
         id: String,
         dia: {
             type: String,
