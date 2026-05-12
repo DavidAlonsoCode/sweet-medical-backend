@@ -37,27 +37,62 @@ class TurnoService {
             .then(() => this.turnoRepository.getAllTurnos({ medicoMatricula: medico.matricula }))
             .then((turnos) => medicoHasTurno(turnos, nuevoTurno.fechaHora, medico));
         })
-          .then(() => this.turnoRepository.createTurno(nuevoTurno));
+          .then(() => this.turnoRepository.createTurno(nuevoTurno))
+          .then((turnoCreado) => {
+            return Promise.all([
+            this.notificacionService.createNotificacion({
+              destinatario: nuevoTurno.medicoMatricula,
+              remitente: "sistema",
+              mensaje: `Se ha solicitado un nuevo turno para la fecha ${nuevoTurno.fechaHora.toLocaleDateString('es-AR')} a las ${nuevoTurno.fechaHora.toLocaleTimeString('es-AR', {
+                hour: '2-digit',
+                minute: '2-digit'
+              })}.`,
+            }),
+
+            this.notificacionService.createNotificacion({
+              destinatario: nuevoTurno.pacienteDni,
+              remitente: "sistema",
+              mensaje: `Tu turno fue reservado correctamente para el ${nuevoTurno.fechaHora.toLocaleDateString('es-AR')} a las ${nuevoTurno.fechaHora.toLocaleTimeString('es-AR', {
+                hour: '2-digit',
+                minute: '2-digit'
+              })}.`,
+            })
+          ]).then(() => turnoCreado.id);
+        });
       })
       .then((turnoGuardado) => turnoGuardado.id);
   }
 
   _validarRequisitosMedico(medico, turno) {
-    // 1. Validar Sede
-    const trabajaSede = medico.sedes?.some(s => s.id.toString() === turno.sede);
-    if (!trabajaSede) throw new MedicoNoBrindaServicioError(medico.matricula, turno.sede);
+  const trabajaSede = medico.sedes?.some(
+    s => s.id.toString() === turno.sede
+  );
+  if (!trabajaSede)
+    throw new MedicoNoBrindaServicioError(
+      medico.matricula,
+      turno.sede
+    );
 
-    // 2. Validar Práctica
-    if (turno.practica) {
-      const tienePrac = medico.practicas?.some(p => p.id.toString() === turno.practica);
-      if (!tienePrac) throw new MedicoNoBrindaServicioError(medico.matricula, turno.practica);
-    }
-
-    // 3. Validar Especialidad
-    const tieneEsp = medico.especialidades?.some(e => e.id.toString() === turno.especialidad);
-    if (!tieneEsp) throw new MedicoNoBrindaServicioError(medico.matricula, turno.especialidad);
-
+  if (turno.practica) {
+    const tienePrac = medico.practicas?.some(
+      p => p.id.toString() === turno.practica
+    );
+    if (!tienePrac)
+      throw new MedicoNoBrindaServicioError(
+        medico.matricula,
+        turno.practica
+      );
   }
+
+  const tieneEsp = medico.especialidades?.some(
+    e => e.id.toString() === turno.especialidad
+  );
+  if (!tieneEsp)
+    throw new MedicoNoBrindaServicioError(
+      medico.matricula,
+      turno.especialidad
+    );
+}
 
   getTurnos(filtros = {}) {
       const page = parseInt(filtros.page) || 1;
@@ -87,6 +122,7 @@ class TurnoService {
         // Ante cancelaciones, se notifica a la contraparte
         this.notificacionService.createNotificacion({
           destinatario: canceledTurno.medicoMatricula, // aca notificariamos también al paciente
+          destinatario: canceledTurno.pacienteDni,
           remitente: "sistema",
           mensaje: `El turno asignado para la fecha ${canceledTurno.fechaHora} ha sido cancelado.`,
         });
@@ -142,7 +178,7 @@ class TurnoService {
                           .then((resultadoTurnos) => {
 
                             const turnosSinActual =
-                            resultadoTurnos.data.filter(t => t.id !== id);
+                            resultadoTurnos.filter(t => t.id !== id);
 
                             return medicoHasTurno(
                             turnosSinActual,
@@ -158,7 +194,28 @@ class TurnoService {
                   fechaHora: nuevaFechaHoraTurno
               });
           })
-          .then((turnoActualizado) => turnoActualizado.id);
+          .then((turnoActualizado) => {
+          return Promise.all([
+              this.notificacionService.createNotificacion({
+                  destinatario: turnoActualizado.medicoMatricula,
+                  remitente: "sistema",
+                  mensaje: `El turno fue reprogramado para el ${turnoActualizado.fechaHora.toLocaleDateString('es-AR')} a las ${turnoActualizado.fechaHora.toLocaleTimeString('es-AR', {
+                      hour: '2-digit',
+                      minute: '2-digit'
+                  })}.`
+              }),
+
+              this.notificacionService.createNotificacion({
+                  destinatario: turnoActualizado.pacienteDni,
+                  remitente: "sistema",
+                  mensaje: `Tu turno fue reprogramado para el ${turnoActualizado.fechaHora.toLocaleDateString('es-AR')} a las ${turnoActualizado.fechaHora.toLocaleTimeString('es-AR', {
+                      hour: '2-digit',
+                      minute: '2-digit'
+                  })}.`
+              })
+          ])
+          .then(() => turnoActualizado.id);
+      });
   }
 
     buscarTurnosDisponibles(filtros) {
