@@ -7,12 +7,12 @@ class MedicoRepository {
         matricula: "77001234",
         nombre: "Fede Scarpa",
         especialidades: [
-          { id: 1, nombre: "Cardiología", duracionMinutos: 40 },
-          { id: 2, nombre: "Medicina Interna", duracionMinutos: 40 },
+          { id: 1, nombre: "Cardiología", duracionMinutos: 40, costo: 15000 },
+          { id: 2, nombre: "Medicina Interna", duracionMinutos: 40, costo: 12000 },
         ],
         practicas: [
-          { id: 101, nombre: "Electrocardiograma", duracionMinutos: 40 },
-          { id: 102, nombre: "Ergometría", duracionMinutos: 40 },
+          { id: 101, nombre: "Electrocardiograma", duracionMinutos: 40, costo: 5000 },
+          { id: 102, nombre: "Ergometría", duracionMinutos: 40, costo: 25000 },
         ],
         sedes: [
           { id: "S1", nombre: "Sanatorio Finochietto", barrio: "Balvanera" },
@@ -27,10 +27,10 @@ class MedicoRepository {
         usuario: "lcesario",
         matricula: "77001237",
         nombre: "Leo Cesario",
-        especialidades: [{ id: 3, nombre: "Pediatría", duracionMinutos: 40 }],
+        especialidades: [{ id: 3, nombre: "Pediatría", duracionMinutos: 40, costo: 5000 }],
         practicas: [
-          { id: 201, nombre: "Control Niño Sano", duracionMinutos: 40 },
-          { id: 202, nombre: "Apto Físico Escolar", duracionMinutos: 40 },
+          { id: 201, nombre: "Control Niño Sano", duracionMinutos: 40, costo: 3000 },
+          { id: 202, nombre: "Apto Físico Escolar", duracionMinutos: 40, costo: 8000 },
         ],
         sedes: [
           { id: "S2", nombre: "Hospital Italiano", barrio: "Almagro" },
@@ -65,13 +65,13 @@ class MedicoRepository {
    * 500 milisegundos, simulando la latencia con la base de datos
    */
   // R.ead
-  getAllMedicos(filtros = {}) {
+  getAllMedicos(filtros = {}, page = 1, limit = 10) {
     return new Promise((resolve) => {
       asincronico(() => {
-        // 1. Partimos de todos los medicos de la base
+        // Partimos de todos los medicos de la base
         let resultados = this.medicos;
 
-        // 2. Si el objeto filtros tiene la propiedad 'especialidades', filtramos
+        // Si el objeto filtros tiene la propiedad 'especialidades', filtramos
         if (filtros.especialidades) {
           resultados = resultados.filter((medico) => {
             // Buscamos si ALGUNA (.some) de sus especialidades coincide con la buscada.
@@ -82,7 +82,7 @@ class MedicoRepository {
           });
         }
 
-        // 3. Si el objeto filtros tiene la propiedad 'practicas', filtramos
+        // Si el objeto filtros tiene la propiedad 'practicas', filtramos
         if (filtros.practicas) {
           resultados = resultados.filter((medico) => {
             return medico.practicas && medico.practicas.some(
@@ -91,8 +91,20 @@ class MedicoRepository {
           });
         }
 
-        // 4. Devolvemos el array resultante (puede tener muchos, uno, o estar vacío [])
-        resolve(resultados);
+        // --- Lógica de Paginación ---
+        const startIndex = (page - 1) * limit;
+        const endIndex = page * limit;
+        const medicosPaginados = resultados.slice(startIndex, endIndex);
+
+        resolve({
+            data: medicosPaginados,
+            meta: {
+                totalItems: resultados.length,
+                itemsPerPage: limit,
+                currentPage: page,
+                totalPages: Math.ceil(resultados.length / limit)
+            }
+        });
       });
     });
   }

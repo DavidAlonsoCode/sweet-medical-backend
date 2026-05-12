@@ -6,7 +6,7 @@ class TurnoRepository {
     this.turnos = [
       {
         id: "0",
-        pacienteDni: "11222333",
+        pacienteDni: "35123456",
         medicoMatricula: "77001234",
         // Data denormalizada (copiada del médico/sede al momento de crear)
         especialidad: "Cardiología",
@@ -43,7 +43,7 @@ class TurnoRepository {
     });
   }
 
-  getAllTurnos(filtros = {}) {
+  getAllTurnos(filtros = {}, page = 1, limit = 10) {
     return new Promise((resolve) => {
       asincronico(() => {
         let resultados = this.turnos;
@@ -104,6 +104,20 @@ class TurnoRepository {
           }
 
         resolve(resultados);
+        // --- Lógica de Paginación ---
+        const startIndex = (page - 1) * limit;
+        const endIndex = page * limit;
+        const turnosPaginados = resultados.slice(startIndex, endIndex);
+
+        resolve({
+            data: turnosPaginados,
+            meta: {
+                totalItems: resultados.length,
+                itemsPerPage: limit,
+                currentPage: page,
+                totalPages: Math.ceil(resultados.length / limit)
+            }
+        });
       });
     });
   }

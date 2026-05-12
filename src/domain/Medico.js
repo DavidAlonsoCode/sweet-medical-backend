@@ -144,34 +144,35 @@ class Medico {
     });
   }
 
-  agregarServicio(tipo, nombre, duracionMinutos) {
-    const nuevoId = Date.now();
-    const nuevoServicio = { id: nuevoId, nombre, duracionMinutos };
 
-    if (tipo === "especialidad") {
-      this.especialidades.push(nuevoServicio);
-    } else if (tipo === "practica") {
-      this.practicas.push(nuevoServicio);
-    } else {
-      throw new ServicioNoValido();
+    agregarServicio(tipo, nombre, duracionMinutos, costo) {
+        const nuevoId = Date.now();
+        const nuevoServicio = { id: nuevoId, nombre, duracionMinutos, costo }; // Agregamos costo
+
+        if (tipo === "especialidad") {
+            this.especialidades.push(nuevoServicio);
+        } else if (tipo === "practica") {
+            this.practicas.push(nuevoServicio);
+        } else {
+            throw new ServicioNoValido();
+        }
+        return nuevoId;
     }
-    return nuevoId;
-  }
 
-  modificarServicio(tipo, idServicio, nombre, duracionMinutos) {
-    const coleccion = tipo === "especialidad" ? this.especialidades : this.practicas;
-    const index = coleccion.findIndex(s => s.id == idServicio);
+    modificarServicio(tipo, idServicio, nombre, duracionMinutos, costo) {
+        const coleccion = tipo === "especialidad" ? this.especialidades : this.practicas;
+        const index = coleccion.findIndex(s => String(s.id) === String(idServicio));
 
-    if (index === -1) throw new ServicioNoEncontrado(idServicio);
+        if (index === -1) throw new ServicioNoEncontrado(idServicio);
 
-    coleccion[index] = { id: idServicio, nombre, duracionMinutos };
-  }
+        coleccion[index] = { id: idServicio, nombre, duracionMinutos, costo };
+    }
 
   eliminarServicio(tipo, idServicio) {
     if (tipo === "especialidad") {
-      this.especialidades = this.especialidades.filter(s => s.id != idServicio);
+      this.especialidades = this.especialidades.filter(s => String(s.id) !== String(idServicio));
     } else if (tipo === "practica") {
-      this.practicas = this.practicas.filter(s => s.id != idServicio);
+      this.practicas = this.practicas.filter(s => String(s.id) !== String(idServicio));
     }
   }
 
