@@ -26,23 +26,29 @@ class PacienteRepository {
     async createPaciente(pacienteData) {
         let datosFinales = { ...pacienteData };
 
-        // Validamos que venga una obraSocial y que sea un ID de Mongo válido
+        // Si viene obra social, buscamos su info para guardarla desnormalizada
         if (pacienteData.obraSocial) {
             const osDoc = await ObraSocialModel.findById(pacienteData.obraSocial);
-
             if (osDoc) {
                 datosFinales.obraSocial = {
                     id: osDoc._id,
                     nombre: osDoc.nombre
                 };
             } else {
-                // Si el ID no existe en la BD, lo quitamos para no guardar basura
-                delete datosFinales.obraSocial;
+                delete datosFinales.obraSocial; // Para no guardar basura
             }
         }
 
-        const nuevoPaciente = new PacienteModel(datosFinales);
-        return await nuevoPaciente.save();
+        // Hacemos un upsert: Busca por DNI.
+        // Si existe (incluso borrado), lo actualiza y lo vuelve a "activar" (deleted: false).
+        // Si no existe, lo crea desde cero.
+        const pacienteGuardado = await PacienteModel.findOneAndUpdate(
+            { dni: pacienteData.dni },
+            { $set: { ...datosFinales, deleted: false } },
+            { new: true, upsert: true, runValidators: true }
+        );
+
+        return pacienteGuardado;
     }
 
     async updatePacienteByDni(dni, pacienteUpdateData) {

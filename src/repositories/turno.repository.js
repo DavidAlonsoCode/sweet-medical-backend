@@ -51,6 +51,8 @@ class TurnoRepository {
       SedeModel.findById(turnoData.sede)
     ]);
 
+    if (!sedeDoc) throw new Error(`La sede con ID ${turnoData.sede} no existe.`);
+
     const datosFinales = {
       ...turnoData,
       especialidad: espDoc ? { id: espDoc._id, nombre: espDoc.nombre } : null,
