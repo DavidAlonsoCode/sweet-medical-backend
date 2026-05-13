@@ -289,8 +289,15 @@ class TurnoService {
                             else servicioBuscado = (medico.especialidades[0] || medico.practicas[0]);
 
                             const costoBase = servicioBuscado ? (servicioBuscado.costo || 15000) : 15000;
-                            // Extraemos el nombre si es un objeto, o usamos el valor directo si es un string (fallback)
-                            const nombreOS = paciente.obraSocial?.nombre || paciente.obraSocial;
+
+                            let nombreOS = null;
+                            if (paciente.obraSocial) {
+                                if (typeof paciente.obraSocial === 'string') {
+                                    nombreOS = paciente.obraSocial; // Por si viene como texto plano
+                                } else if (paciente.obraSocial.nombre) {
+                                    nombreOS = paciente.obraSocial.nombre; // Por si viene como objeto estructurado
+                                }
+                            }
                             const infoCobertura = coberturaService.calcularCobertura(nombreOS, paciente.plan, costoBase);
 
                             for (let d = new Date(desde); d <= hasta; d.setDate(d.getDate() + 1)) {
