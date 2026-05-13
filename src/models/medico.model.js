@@ -23,6 +23,11 @@ const medicoSchema = new mongoose.Schema({
         costo: Number
     }],
 
+    sedes: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Sede'
+    }],
+
     disponibilidades: [{
         _id: false,
         id: String,

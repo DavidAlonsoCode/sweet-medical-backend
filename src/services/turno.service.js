@@ -64,9 +64,14 @@ class TurnoService {
   }
 
   _validarRequisitosMedico(medico, turno) {
-  const trabajaSede = medico.sedes?.some(
-    s => s.id.toString() === turno.sede
-  );
+  const trabajaSede = medico.sedes?.some(s => {
+      // Si la sede viene populada usamos s._id, sino 's' ya es el ObjectId directo
+      const idSede = s._id || s;
+
+      // idSede debe existir antes de pasarlo a texto
+      return idSede && idSede.toString() === turno.sede;
+  });
+
   if (!trabajaSede)
     throw new MedicoNoBrindaServicioError(
       medico.matricula,
@@ -124,7 +129,7 @@ class TurnoService {
         return this.turnoRepository.deleteTurnoById(id);
       })
         .then((canceledTurno) => {
-            // Notificar al Médico
+            // Notificar al Médico TODO que solo sea la contraparte
             this.notificacionService.createNotificacion({
                 destinatario: canceledTurno.medicoMatricula,
                 remitente: "sistema",
