@@ -1,3 +1,5 @@
+import NotificacionModel from '../models/notificacion.model.js';
+
 class NotificacionRepository {
   constructor() { }
 

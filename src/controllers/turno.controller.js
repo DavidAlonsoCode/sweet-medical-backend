@@ -15,12 +15,16 @@ class TurnoController {
   }
 
   getAllTurnos(req, res, next) {
-    return this.turnoService
-      .getTurnos(req.query) //Medico(matricula), Paciente(dni), Especialidad(str), Práctica(str), Sede de atención(str), Rango de fechas, Historico
-      .then((turnos) => res.status(200).json(turnos))
-      .catch((error) =>
-        res.status(error.statusCode || 400).json({ message: error.message }),
-      );
+      const page = parseInt(req.query.page) || 1;
+      const limit = parseInt(req.query.limit) || 10;
+
+      // Separamos page y limit del resto de los filtros
+      const { page: p, limit: l, ...filtros } = req.query;
+
+      return this.turnoService
+          .getTurnos(page, limit, filtros)
+          .then((turnos) => res.status(200).json(turnos))
+          .catch(next);
   }
 
   getTurnoById(req, res, next) {

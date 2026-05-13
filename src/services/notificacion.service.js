@@ -18,7 +18,7 @@ class NotificacionService {
   }
 
   getNotificacionesSinLeer(usuario) {
-    return this.notificacionRepositor
+    return this.notificacionRepository
         .getNotificacionesSinLeer(usuario)
         .then((notificaciones) => notificaciones.map(n => new Notificacion(n)));
   }

@@ -36,7 +36,7 @@ class PacienteService {
                     .then(() => this.pacienteRepository.createPaciente(nuevoPaciente));
             })
             // 4. Devolvemos el ID
-            .then((pacienteGuardado) => pacienteGuardado._id || pacienteGuardado.id);
+            .then((pacienteGuardado) => pacienteGuardado._id.toString());
     }
 
 

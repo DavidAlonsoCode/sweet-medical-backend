@@ -1,6 +1,7 @@
+import { jest } from "@jest/globals";
 import request from 'supertest';
 import app from '../app.js';
-import { connectTestDB, closeTestDB, clearTestDB } from './setup.js';
+import { connectTestDB, closeTestDB, clearTestDB } from './setup-p.js';
 jest.setTimeout(60000);
 
 beforeAll(async () => {

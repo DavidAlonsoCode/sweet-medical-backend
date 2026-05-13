@@ -98,11 +98,6 @@ class MedicoRepository {
     return await nuevoMedico.save();
   }
 
-  async getMedicoByMatricula(matricula) {
-    return await MedicoModel.findOne({ matricula, deleted: false });
-  }
-
-
   async updateMedicoByMatricula(matricula, medicoUpdateData) {
     return await MedicoModel.findOneAndUpdate(
       { matricula, deleted: false },

@@ -24,15 +24,22 @@ class PacienteRepository {
     }
 
     async createPaciente(pacienteData) {
-        const osDoc = await ObraSocialModel.findById(pacienteData.obraSocial);
+        let datosFinales = { ...pacienteData };
 
-        const datosFinales = {
-            ...pacienteData,
-            obraSocial: {
-                id: osDoc._id,
-                nombre: osDoc.nombre
+        // Validamos que venga una obraSocial y que sea un ID de Mongo válido
+        if (pacienteData.obraSocial) {
+            const osDoc = await ObraSocialModel.findById(pacienteData.obraSocial);
+
+            if (osDoc) {
+                datosFinales.obraSocial = {
+                    id: osDoc._id,
+                    nombre: osDoc.nombre
+                };
+            } else {
+                // Si el ID no existe en la BD, lo quitamos para no guardar basura
+                delete datosFinales.obraSocial;
             }
-        };
+        }
 
         const nuevoPaciente = new PacienteModel(datosFinales);
         return await nuevoPaciente.save();
