@@ -201,10 +201,10 @@ class TurnoService {
                       // Validar disponibilidad general en la nueva fecha
                       return medicoAvailable(medico, nuevaFechaHoraTurno)
                           .then(() => this.turnoRepository.getAllTurnos({ medicoMatricula: medico.matricula }))
-                          .then((resultadoTurnos) => {
+                          .then((resultado) => {
 
                             const turnosSinActual =
-                            resultadoTurnos.filter(t => t.id !== id);
+                            resultado.data.filter(t => t.id !== id);
 
                             return medicoHasTurno(
                             turnosSinActual,
