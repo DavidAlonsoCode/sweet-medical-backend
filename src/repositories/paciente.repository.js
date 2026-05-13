@@ -45,7 +45,7 @@ class PacienteRepository {
         const pacienteGuardado = await PacienteModel.findOneAndUpdate(
             { dni: pacienteData.dni },
             { $set: { ...datosFinales, deleted: false } },
-            { new: true, upsert: true, runValidators: true }
+            { returnDocument: 'after', upsert: true, runValidators: true }
         );
 
         return pacienteGuardado;

@@ -80,16 +80,22 @@ class MedicoService {
       .then((medico) => medico.disponibilidades);
   }
 
-  addDisponibilidadToMedico(matricula, dispData) {
-    return this.medicoRepository.getMedicoByMatricula(matricula)
-      .then((medicoData) => medicoExists(matricula, medicoData))
-      .then((medicoData) => {
-        const medico = new Medico(medicoData);
-        const newId = medico.agregarDisponibilidad(null, dispData.dia, dispData.inicio, dispData.fin);
+    addDisponibilidadToMedico(matricula, dispData) {
+        return this.getMedicoByMatricula(matricula).then((medico) => {
 
-        return this.medicoRepository.updateMedicoByMatricula(matricula, medico).then(() => newId);
-      });
-  }
+            medico.agregarDisponibilidad(null, dispData.dia, dispData.inicio, dispData.fin);
+
+            // Guardo en la base de datos
+            return this.medicoRepository.updateMedicoByMatricula(matricula, medico)
+                .then(() => {
+                    // Tomo la última disponibilidad del array (que es la que acabo de crear)
+                    const nuevaDisp = medico.disponibilidades[medico.disponibilidades.length - 1];
+
+                    // La retorno para que llegue al controlador
+                    return nuevaDisp;
+                });
+        });
+    }
 
   updateDisponibilidad(matricula, idDisp, dispData) {
     return this.medicoRepository.getMedicoByMatricula(matricula)
