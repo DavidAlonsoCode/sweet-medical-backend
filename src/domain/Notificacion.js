@@ -2,6 +2,8 @@ import { NotificacionMissingFieldsError } from "../errors/notificacion.errors.js
 
 class Notificacion {
   constructor({
+    id,
+    _id,
     destinatario,
     remitente,
     mensaje,
@@ -9,6 +11,7 @@ class Notificacion {
     fechaLeida,
     leida,
   }) {
+    this.id = id || _id;
     this.destinatario = destinatario;
     this.remitente = remitente;
     this.mensaje = mensaje;
