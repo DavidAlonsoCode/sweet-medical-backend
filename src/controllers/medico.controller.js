@@ -36,7 +36,7 @@ class MedicoController {
   deleteMedicoByMatricula(req, res, next) {
     return this.medicoService
       .deleteMedicoByMatricula(req.params.matricula)
-      .then(() => res.status(204))
+      .then(() => res.status(204).send())
       .catch(next);
   }
 

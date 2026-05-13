@@ -42,7 +42,7 @@ class PacienteService {
 
     // Simplemente le pide todos los pacientes al repositorio, teniendo en cuenta la paginacion.
     getPacientes(page, limit) {
-        return this.pacienteRepository.getAllPacientes(page, limit);
+        return this.pacienteRepository.getAllPacientes({}, page, limit); //TODO parametro al pedo
     }
 
     // Busca un paciente y, si lo encuentra, lo devuelve como un objeto de dominio.
