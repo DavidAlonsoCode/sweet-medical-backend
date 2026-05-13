@@ -27,7 +27,7 @@ class Turno {
 
   validar() {
     // Agregamos 'practica' aquí
-    const camposObligatorios = ['pacienteDni', 'medicoMatricula', 'sede', 'fechaHora', 'especialidad'];
+    const camposObligatorios = ['pacienteDni', 'medicoMatricula', 'sede', 'fechaHora', 'especialidad'];W
 
     for (const campo of camposObligatorios) {
       if (!this[campo]) {
