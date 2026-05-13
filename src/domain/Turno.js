@@ -27,7 +27,11 @@ class Turno {
 
   validar() {
     // Agregamos 'practica' aquí
-    const camposObligatorios = ['pacienteDni', 'medicoMatricula', 'sede', 'fechaHora', 'especialidad'];W
+    const camposObligatorios = ['pacienteDni', 'medicoMatricula', 'sede', 'fechaHora'];
+
+    if (!this.especialidad && !this.practica) {
+        throw new TurnoServiceRequiredError();
+    }
 
     for (const campo of camposObligatorios) {
       if (!this[campo]) {

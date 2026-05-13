@@ -94,11 +94,16 @@ class TurnoService {
     );
 }
 
-  getTurnos(filtros = {}) {
-      const page = parseInt(filtros.page) || 1;
-      const limit = parseInt(filtros.limit) || 10;
-      return this.turnoRepository.getAllTurnos(filtros, page, limit);
-  }
+    getTurnos(page, limit, filtros) {
+        return this.turnoRepository.getAllTurnos(filtros, page, limit)
+            .then((resultado) => {
+                return {
+                    // Transformo los datos crudos de Mongo en objetos de nuestra clase Turno
+                    data: resultado.data.map((data) => new Turno(data)),
+                    meta: resultado.meta
+                };
+            });
+    }
 
   getTurnoById(id) {
     return this.turnoRepository
@@ -118,16 +123,23 @@ class TurnoService {
         verifyCancelTime(turno, id); // verifica que se pueda cancelar todavia
         return this.turnoRepository.deleteTurnoById(id);
       })
-      .then((canceledTurno) => {
-        // Ante cancelaciones, se notifica a la contraparte
-        this.notificacionService.createNotificacion({
-          destinatario: canceledTurno.medicoMatricula, // aca notificariamos también al paciente
-          destinatario: canceledTurno.pacienteDni,
-          remitente: "sistema",
-          mensaje: `El turno asignado para la fecha ${canceledTurno.fechaHora} ha sido cancelado.`,
+        .then((canceledTurno) => {
+            // Notificar al Médico
+            this.notificacionService.createNotificacion({
+                destinatario: canceledTurno.medicoMatricula,
+                remitente: "sistema",
+                mensaje: `El turno del paciente con DNI ${canceledTurno.pacienteDni} asignado para la fecha ${canceledTurno.fechaHora} ha sido cancelado.`,
+            });
+
+            // Notificar al Paciente
+            this.notificacionService.createNotificacion({
+                destinatario: canceledTurno.pacienteDni,
+                remitente: "sistema",
+                mensaje: `Su turno con el médico ${canceledTurno.medicoMatricula} asignado para la fecha ${canceledTurno.fechaHora} ha sido cancelado.`,
+            });
+
+            return canceledTurno.id;
         });
-        return canceledTurno.id;
-      });
   }
 
   marcarTurnoComoRealizado(id) {
