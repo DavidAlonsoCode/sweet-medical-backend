@@ -2,6 +2,7 @@
 import cors from "cors";
 import express from "express";
 import router from "./routes/router.js";
+import { createRequire } from "module";
 
 import swaggerUi from "swagger-ui-express";
 
