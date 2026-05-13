@@ -66,6 +66,14 @@ class FiltroInvalidoError extends MedicoError {
   }
 }
 
+class MedicoValidationError extends MedicoError {
+    constructor(issues) {
+        // Junta todos los errores de Zod en un solo texto
+        const messages = issues.map((issue) => issue.message).join(" | ");
+        super(400, `Error de validación: ${messages}`);
+    }
+}
+
 export {
   MedicoError,
   MedicoNotFoundError,
@@ -76,5 +84,6 @@ export {
   DisponibilidadSuperpuestaError,
   ServicioNoValido,
   ServicioNoEncontrado,
-  FiltroInvalidoError
+  FiltroInvalidoError,
+  MedicoValidationError
 };

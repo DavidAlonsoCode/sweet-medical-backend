@@ -6,20 +6,38 @@ import SedeModel from '../models/sede.model.js';
 class TurnoRepository {
   constructor() { }
 
-  async getAllTurnos(filtros = {}) {
-    // Filtramos para NO traer los cancelados
-    const query = { ...filtros, estado: { $ne: 'CANCELADO' } };
+    async getAllTurnos(filtros = {}, page = 1, limit = 10) {
+        const skip = (page - 1) * limit;
 
-    if (filtros.fechaDesde || filtros.fechaHasta) {
-      query.fechaHora = {};
-      if (filtros.fechaDesde) query.fechaHora.$gte = new Date(filtros.fechaDesde);
-      if (filtros.fechaHasta) query.fechaHora.$lte = new Date(filtros.fechaHasta);
-      delete query.fechaDesde;
-      delete query.fechaHasta;
+        // filtro para NO traer los cancelados
+        const query = { ...filtros, estado: { $ne: 'CANCELADO' } };
+
+        // lógica para rangos de fechas
+        if (filtros.fechaDesde || filtros.fechaHasta) {
+            query.fechaHora = {};
+            if (filtros.fechaDesde) query.fechaHora.$gte = new Date(filtros.fechaDesde);
+            if (filtros.fechaHasta) query.fechaHora.$lte = new Date(filtros.fechaHasta);
+            delete query.fechaDesde;
+            delete query.fechaHasta;
+        }
+
+        // ejecución en paralelo con paginación
+        const [data, totalItems] = await Promise.all([
+            TurnoModel.find(query).skip(skip).limit(limit),
+            TurnoModel.countDocuments(query)
+        ]);
+
+        // Devolvemos la estructura estándar
+        return {
+            data,
+            meta: {
+                totalItems,
+                itemsPerPage: limit,
+                currentPage: page,
+                totalPages: Math.ceil(totalItems / limit)
+            }
+        };
     }
-
-    return await TurnoModel.find(query);
-  }
 
   async getTurnoById(id) {
     // Un turno cancelado no debería recuperarse por ID en flujo normal

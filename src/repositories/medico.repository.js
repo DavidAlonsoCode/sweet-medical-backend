@@ -9,48 +9,61 @@ class MedicoRepository {
   constructor() { }
 
   async getAllMedicos(filtros = {}, page = 1, limit = 10) {
-    const skip = (page - 1) * limit;
-    const query = { deleted: false };
+      const skip = (page - 1) * limit;
+      const query = { deleted: false };
 
-    // Función auxiliar para validar IDs
-    const validarId = (valor, nombreFiltro) => {
-      if (!mongoose.Types.ObjectId.isValid(valor)) {
-        throw new FiltroInvalidoError(nombreFiltro);
+      // Función auxiliar para validar IDs de MongoDB
+      const validarId = (valor, nombreFiltro) => {
+          if (!mongoose.Types.ObjectId.isValid(valor)) {
+              throw new FiltroInvalidoError(nombreFiltro);
+          }
+      };
+
+      // --- Lógica de Filtros ---
+      if (filtros.especialidades) {
+          validarId(filtros.especialidades, 'especialidades');
+          query['especialidades.id'] = filtros.especialidades;
       }
-    };
 
-    if (filtros.especialidades) {
-      validarId(filtros.especialidades, 'especialidades');
-      query['especialidades.id'] = filtros.especialidades;
-    }
+      if (filtros.practicas) {
+          validarId(filtros.practicas, 'practicas');
+          query['practicas.id'] = filtros.practicas;
+      }
 
-    if (filtros.practicas) {
-      validarId(filtros.practicas, 'practicas');
-      query['practicas.id'] = filtros.practicas;
-    }
+      if (filtros.sedes) {
+          validarId(filtros.sedes, 'sedes');
+          query['sedes.id'] = filtros.sedes;
+      }
 
-    if (filtros.sedes) {
-      validarId(filtros.sedes, 'sedes');
-      query['sedes.id'] = filtros.sedes;
-    }
+      if (filtros.nombre) {
+          query.nombre = new RegExp(filtros.nombre, 'i');
+      }
 
-    if (filtros.nombre) query.nombre = new RegExp(filtros.nombre, 'i');
+      if (filtros.dia || filtros.inicio || filtros.fin) {
+          query.disponibilidades = { $elemMatch: {} };
 
-    if (filtros.dia || filtros.inicio || filtros.fin) {
-      query.disponibilidades = { $elemMatch: {} };
+          if (filtros.dia) query.disponibilidades.$elemMatch.dia = filtros.dia;
+          if (filtros.inicio) query.disponibilidades.$elemMatch.inicio = filtros.inicio;
+          if (filtros.fin) query.disponibilidades.$elemMatch.fin = filtros.fin;
+      }
 
-      if (filtros.dia) query.disponibilidades.$elemMatch.dia = filtros.dia;
-      if (filtros.inicio) query.disponibilidades.$elemMatch.inicio = filtros.inicio;
-      if (filtros.fin) query.disponibilidades.$elemMatch.fin = filtros.fin;
-    }
+      // --- Ejecución en Paralelo ---
+      // Promise.all permite que la búsqueda y el conteo total se hagan al mismo tiempo
+      const [data, totalItems] = await Promise.all([
+          MedicoModel.find(query).skip(skip).limit(limit),
+          MedicoModel.countDocuments(query)
+      ]);
 
-    const data = await MedicoModel.find(query).skip(skip).limit(limit);
-    const total = await MedicoModel.countDocuments(query);
-
-    return {
-      data,
-      meta: { total, page, limit, totalPages: Math.ceil(total / limit) }
-    };
+      // --- Respuesta estructurada ---
+      return {
+          data,
+          meta: {
+              totalItems,
+              itemsPerPage: limit,
+              currentPage: page,
+              totalPages: Math.ceil(totalItems / limit)
+          }
+      };
   }
 
   async getMedicoByMatricula(matricula) {
