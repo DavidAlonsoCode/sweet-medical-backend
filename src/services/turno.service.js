@@ -135,10 +135,10 @@ class TurnoService {
           return Promise.resolve(turno.id);
         }
         verifyCancelTime(turno, id); // verifica que se pueda cancelar todavia
-        return this.turnoRepository.deleteTurnoById(id);
+        return this.turnoRepository.deleteTurnoById(id).then(() => turno);
       })
         .then((canceledTurno) => {
-            // Notificar al Médico TODO que solo sea la contraparte
+            // Notificar al Medico to-do lo que sea la contraparte
             this.notificacionService.createNotificacion({
                 destinatario: canceledTurno.medicoMatricula,
                 remitente: "sistema",
