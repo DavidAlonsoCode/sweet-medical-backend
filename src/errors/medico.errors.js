@@ -60,6 +60,20 @@ class ServicioNoEncontrado extends MedicoError {
   }
 }
 
+class FiltroInvalidoError extends MedicoError {
+  constructor(filtro) {
+    super(400, `El valor ingresado para el filtro '${filtro}' no es un ID válido.`);
+  }
+}
+
+class MedicoValidationError extends MedicoError {
+    constructor(issues) {
+        // Junta todos los errores de Zod en un solo texto
+        const messages = issues.map((issue) => issue.message).join(" | ");
+        super(400, `Error de validación: ${messages}`);
+    }
+}
+
 export {
   MedicoError,
   MedicoNotFoundError,
@@ -69,5 +83,7 @@ export {
   DisponibilidadNoEncontradaError,
   DisponibilidadSuperpuestaError,
   ServicioNoValido,
-  ServicioNoEncontrado
+  ServicioNoEncontrado,
+  FiltroInvalidoError,
+  MedicoValidationError
 };

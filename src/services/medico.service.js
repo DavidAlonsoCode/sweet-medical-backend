@@ -1,6 +1,6 @@
 import Medico from "../domain/Medico.js";
 import MedicoRepository from "../repositories/medico.repository.js";
-import { medicoExists, medicoNotExists } from "../validators/medicoExists.js";
+import { medicoExists, medicoNotExists } from "../validators/medicoDisponibilidad.js";
 
 class MedicoService {
   constructor({ medicoRepository = MedicoRepository.instance() } = {}) {
@@ -15,14 +15,23 @@ class MedicoService {
         // Validar que el medico no exista ya, para evitar repetirlo
         return this.medicoRepository
           .getMedicoByMatricula(nuevoMedico.matricula)
-          .then((medico) => medicoNotExists(matricula, medico))
+          .then((medico) => medicoNotExists(nuevoMedico.matricula, medico))
           .then(() => this.medicoRepository.createMedico(nuevoMedico));
       })
       .then((medicoGuardado) => medicoGuardado.id);
   }
 
   getMedicos(filtros = {}) {
-    return this.medicoRepository.getAllMedicos(filtros);
+    const page = parseInt(filtros.page) || 1;
+    const limit = parseInt(filtros.limit) || 10;
+
+    return this.medicoRepository.getAllMedicos(filtros, page, limit)
+      .then((resultado) => {
+        return {
+          data: resultado.data.map((data) => new Medico(data)),
+          meta: resultado.meta
+        };
+      });
   }
 
   getMedicoByMatricula(matricula) {
@@ -71,16 +80,22 @@ class MedicoService {
       .then((medico) => medico.disponibilidades);
   }
 
-  addDisponibilidadToMedico(matricula, dispData) {
-    return this.medicoRepository.getMedicoByMatricula(matricula)
-      .then((medicoData) => medicoExists(matricula, medicoData))
-      .then((medicoData) => {
-        const medico = new Medico(medicoData);
-        const newId = medico.agregarDisponibilidad(null, dispData.dia, dispData.inicio, dispData.fin);
+    addDisponibilidadToMedico(matricula, dispData) {
+        return this.getMedicoByMatricula(matricula).then((medico) => {
 
-        return this.medicoRepository.updateMedicoByMatricula(matricula, medico).then(() => newId);
-      });
-  }
+            medico.agregarDisponibilidad(null, dispData.dia, dispData.inicio, dispData.fin);
+
+            // Guardo en la base de datos
+            return this.medicoRepository.updateMedicoByMatricula(matricula, medico)
+                .then(() => {
+                    // Tomo la última disponibilidad del array (que es la que acabo de crear)
+                    const nuevaDisp = medico.disponibilidades[medico.disponibilidades.length - 1];
+
+                    // La retorno para que llegue al controlador
+                    return nuevaDisp;
+                });
+        });
+    }
 
   updateDisponibilidad(matricula, idDisp, dispData) {
     return this.medicoRepository.getMedicoByMatricula(matricula)
@@ -105,16 +120,33 @@ class MedicoService {
   }
 
   addServicioToMedico(matricula, servicioData) {
-    return this.getMedicoByMatricula(matricula).then((medico) => {
-      // medico ya es una instancia de la clase Medico (gracias a getMedicoByMatricula)
-      const id = medico.agregarServicio(servicioData.tipo, servicioData.nombre, servicioData.duracionMinutos);
-      return this.medicoRepository.updateMedicoByMatricula(matricula, medico).then(() => id);
-    });
+    const { tipo, id } = servicioData;
+
+    return this.medicoRepository.getServicioPorId(tipo, id)
+      .then((servicioOriginal) => {
+        if (!servicioOriginal) throw new ServicioNoEncontrado(id);
+
+        return this.getMedicoByMatricula(matricula).then((medico) => {
+
+          const servicioDesnormalizado = {
+            id: id,
+            nombre: servicioOriginal.nombre,
+            duracionMinutos: servicioData.duracionMinutos || servicioOriginal.duracionMinutos,
+            costo: servicioData.costo || servicioOriginal.costo
+          };
+
+          const nuevoId = medico.agregarServicio(tipo, servicioDesnormalizado);
+
+          return this.medicoRepository.updateMedicoByMatricula(matricula, medico)
+            .then(() => nuevoId);
+        });
+      });
   }
 
   updateServicioMedico(matricula, idServicio, servicioData) {
     return this.getMedicoByMatricula(matricula).then((medico) => {
-      medico.modificarServicio(servicioData.tipo, idServicio, servicioData.nombre, servicioData.duracionMinutos);
+      medico.modificarServicio(servicioData.tipo, idServicio, servicioData);
+
       return this.medicoRepository.updateMedicoByMatricula(matricula, medico);
     });
   }

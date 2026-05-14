@@ -1,48 +1,43 @@
-import { TurnoEnFuturoError } from "../errors/turno.errors.js";
+import {
+  TurnoEnFuturoError,
+  TurnoMandatoryFieldError,
+  TurnoServiceRequiredError
+} from "../errors/turno.errors.js";
 
 class Turno {
-  constructor({
-    id,
-    pacienteDni,
-    medicoMatricula,
-    especialidad, // Nuevo campo (String)
-    practica,     // Nuevo campo (String)
-    sede,         // Nuevo campo (String)
-    fechaHora,
-    estado = "PENDIENTE"
-  }) {
+  constructor({ id, pacienteDni, medicoMatricula, especialidad, practica, sede, fecha, hora, fechaHora, estado }) {
     this.id = id;
     this.pacienteDni = pacienteDni;
     this.medicoMatricula = medicoMatricula;
     this.especialidad = especialidad;
     this.practica = practica;
     this.sede = sede;
-    this.fechaHora = fechaHora;
-    this.estado = estado;
+    this.estado = estado || "RESERVADO";
+
+    if (fecha && hora) {
+      const [day, month, year] = fecha.split("-").map(Number);
+      const [hours, minutes] = hora.split(":").map(Number);
+      this.fechaHora = new Date(year, month - 1, day, hours, minutes);
+    } else {
+      this.fechaHora = fechaHora;
+    }
 
     this.validar();
   }
 
   validar() {
-    // 1. Validamos los campos que son estrictamente obligatorios siempre
-    const camposObligatorios = [
-      'pacienteDni',
-      'medicoMatricula',
-      'sede',
-      'fechaHora'
-    ];
+    // Agregamos 'practica' aquí
+    const camposObligatorios = ['pacienteDni', 'medicoMatricula', 'sede', 'fechaHora'];
+
+    if (!this.especialidad && !this.practica) {
+        throw new TurnoServiceRequiredError();
+    }
 
     for (const campo of camposObligatorios) {
       if (!this[campo]) {
-        throw new TurnoMandatoryFieldError(campo); // Usamos el error personalizado
+        throw new TurnoMandatoryFieldError(campo);
       }
     }
-
-    // 2. Validación de negocio: Debe tener una especialidad O una práctica
-    if (!this.especialidad && !this.practica) {
-      throw new TurnoServiceRequiredError(); // Usamos el error personalizado
-    }
-
   }
 
   marcarComoRealizado() {
