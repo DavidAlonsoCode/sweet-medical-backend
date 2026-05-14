@@ -21,52 +21,66 @@ class TurnoService {
     this.notificacionService = notificacionService;
   }
 
-  createTurno(turnoData) {
-    return Promise.resolve()
-      .then(() => {
-        const nuevoTurno = new Turno(turnoData);
+    createTurno(turnoData) {
+        // Armamos un objeto JavaScript plano
+        // Convertimos la fecha '20-05-2026' y hora '10:00' a un objeto Date válido
+        const [dia, mes, anio] = turnoData.fecha.split('-');
+        const fechaHoraReal = new Date(`${anio}-${mes}-${dia}T${turnoData.hora}:00`);
 
-        return Promise.all([
-          this.pacienteService.getPacienteByDni(nuevoTurno.pacienteDni),
-          this.medicoService.getMedicoByMatricula(nuevoTurno.medicoMatricula)
-        ]).then(([paciente, medico]) => {
+        const turnoAProcesar = {
+            ...turnoData,
+            fechaHora: fechaHoraReal
+        };
 
-          this._validarRequisitosMedico(medico, nuevoTurno);
+        return Promise.resolve()
+            .then(() => {
+                return Promise.all([
+                    this.pacienteService.getPacienteByDni(turnoAProcesar.pacienteDni),
+                    this.medicoService.getMedicoByMatricula(turnoAProcesar.medicoMatricula)
+                ]).then(([paciente, medico]) => {
+                    // Le pasamos el objeto plano a las validaciones
+                    this._validarRequisitosMedico(medico, turnoAProcesar);
 
-          return medicoAvailable(medico, nuevoTurno.fechaHora)
-            .then(() => this.turnoRepository.getAllTurnos({ medicoMatricula: medico.matricula }))
-            .then((turnos) => medicoHasTurno(turnos, nuevoTurno.fechaHora, medico));
-        })
-          .then(() => this.turnoRepository.createTurno(nuevoTurno))
-          .then((turnoCreado) => {
-            return Promise.all([
-            this.notificacionService.createNotificacion({
-              destinatario: nuevoTurno.medicoMatricula,
-              remitente: "sistema",
-              mensaje: `Se ha solicitado un nuevo turno para la fecha ${nuevoTurno.fechaHora.toLocaleDateString('es-AR')} a las ${nuevoTurno.fechaHora.toLocaleTimeString('es-AR', {
-                hour: '2-digit',
-                minute: '2-digit'
-              })}.`,
-            }),
-
-            this.notificacionService.createNotificacion({
-              destinatario: nuevoTurno.pacienteDni,
-              remitente: "sistema",
-              mensaje: `Tu turno fue reservado correctamente para el ${nuevoTurno.fechaHora.toLocaleDateString('es-AR')} a las ${nuevoTurno.fechaHora.toLocaleTimeString('es-AR', {
-                hour: '2-digit',
-                minute: '2-digit'
-              })}.`,
-            })
-          ]).then(() => turnoCreado.id);
-        });
-      })
-      .then((turnoGuardado) => turnoGuardado.id);
-  }
+                    return medicoAvailable(medico, turnoAProcesar.fechaHora)
+                        .then(() => this.turnoRepository.getAllTurnos({medicoMatricula: medico.matricula}))
+                        .then((resultado) => medicoHasTurno(resultado.data, turnoAProcesar.fechaHora, medico));
+                })
+                    // Le pasamos el objeto plano al Repositorio.
+                    // El Repository se encarga de buscar los nombres y armar el model de Mongoose
+                    .then(() => this.turnoRepository.createTurno(turnoAProcesar))
+                    .then((turnoCreado) => {
+                        return Promise.all([
+                            this.notificacionService.createNotificacion({
+                                destinatario: turnoAProcesar.medicoMatricula,
+                                remitente: "sistema",
+                                mensaje: `Se ha solicitado un nuevo turno para el ${turnoAProcesar.fechaHora.toLocaleDateString('es-AR')} a las ${turnoAProcesar.fechaHora.toLocaleTimeString('es-AR', {
+                                    hour: '2-digit',
+                                    minute: '2-digit'
+                                })}.`
+                            }),
+                            this.notificacionService.createNotificacion({
+                                destinatario: turnoAProcesar.pacienteDni,
+                                remitente: "sistema",
+                                mensaje: `Tu turno fue reservado correctamente para el ${turnoAProcesar.fechaHora.toLocaleDateString('es-AR')} a las ${turnoAProcesar.fechaHora.toLocaleTimeString('es-AR', {
+                                    hour: '2-digit',
+                                    minute: '2-digit'
+                                })}.`
+                            })
+                        ]).then(() => turnoCreado._id); // Retornamos el _id que generó la base de datos
+                    });
+            });
+    }
 
   _validarRequisitosMedico(medico, turno) {
-  const trabajaSede = medico.sedes?.some(
-    s => s.id.toString() === turno.sede
-  );
+      const trabajaSede = medico.sedes?.some(s => {
+          // sacamos el ObjectId de la propiedad correcta, se podria usar lean() en repository al traer medico
+          const sedePlana = s.toObject ? s.toObject() : s;
+          const idSede = sedePlana.id;
+
+          // Validamos que exista y lo comparamos
+          return idSede && idSede.toString() === turno.sede;
+      });
+
   if (!trabajaSede)
     throw new MedicoNoBrindaServicioError(
       medico.matricula,
@@ -94,11 +108,16 @@ class TurnoService {
     );
 }
 
-  getTurnos(filtros = {}) {
-      const page = parseInt(filtros.page) || 1;
-      const limit = parseInt(filtros.limit) || 10;
-      return this.turnoRepository.getAllTurnos(filtros, page, limit);
-  }
+    getTurnos(page, limit, filtros) {
+        return this.turnoRepository.getAllTurnos(filtros, page, limit)
+            .then((resultado) => {
+                return {
+                    // Transformo los datos crudos de Mongo en objetos de nuestra clase Turno
+                    data: resultado.data.map((data) => new Turno(data)),
+                    meta: resultado.meta
+                };
+            });
+    }
 
   getTurnoById(id) {
     return this.turnoRepository
@@ -116,18 +135,25 @@ class TurnoService {
           return Promise.resolve(turno.id);
         }
         verifyCancelTime(turno, id); // verifica que se pueda cancelar todavia
-        return this.turnoRepository.deleteTurnoById(id);
+        return this.turnoRepository.deleteTurnoById(id).then(() => turno);
       })
-      .then((canceledTurno) => {
-        // Ante cancelaciones, se notifica a la contraparte
-        this.notificacionService.createNotificacion({
-          destinatario: canceledTurno.medicoMatricula, // aca notificariamos también al paciente
-          destinatario: canceledTurno.pacienteDni,
-          remitente: "sistema",
-          mensaje: `El turno asignado para la fecha ${canceledTurno.fechaHora} ha sido cancelado.`,
+        .then((canceledTurno) => {
+            // Notificar al Medico to-do lo que sea la contraparte
+            this.notificacionService.createNotificacion({
+                destinatario: canceledTurno.medicoMatricula,
+                remitente: "sistema",
+                mensaje: `El turno del paciente con DNI ${canceledTurno.pacienteDni} asignado para la fecha ${canceledTurno.fechaHora} ha sido cancelado.`,
+            });
+
+            // Notificar al Paciente
+            this.notificacionService.createNotificacion({
+                destinatario: canceledTurno.pacienteDni,
+                remitente: "sistema",
+                mensaje: `Su turno con el médico ${canceledTurno.medicoMatricula} asignado para la fecha ${canceledTurno.fechaHora} ha sido cancelado.`,
+            });
+
+            return canceledTurno.id;
         });
-        return canceledTurno.id;
-      });
   }
 
   marcarTurnoComoRealizado(id) {
@@ -175,10 +201,10 @@ class TurnoService {
                       // Validar disponibilidad general en la nueva fecha
                       return medicoAvailable(medico, nuevaFechaHoraTurno)
                           .then(() => this.turnoRepository.getAllTurnos({ medicoMatricula: medico.matricula }))
-                          .then((resultadoTurnos) => {
+                          .then((resultado) => {
 
                             const turnosSinActual =
-                            resultadoTurnos.filter(t => t.id !== id);
+                            resultado.data.filter(t => t.id !== id);
 
                             return medicoHasTurno(
                             turnosSinActual,
@@ -263,7 +289,16 @@ class TurnoService {
                             else servicioBuscado = (medico.especialidades[0] || medico.practicas[0]);
 
                             const costoBase = servicioBuscado ? (servicioBuscado.costo || 15000) : 15000;
-                            const infoCobertura = coberturaService.calcularCobertura(paciente.obraSocial, paciente.plan, costoBase);
+
+                            let nombreOS = null;
+                            if (paciente.obraSocial) {
+                                if (typeof paciente.obraSocial === 'string') {
+                                    nombreOS = paciente.obraSocial; // Por si viene como texto plano
+                                } else if (paciente.obraSocial.nombre) {
+                                    nombreOS = paciente.obraSocial.nombre; // Por si viene como objeto estructurado
+                                }
+                            }
+                            const infoCobertura = coberturaService.calcularCobertura(nombreOS, paciente.plan, costoBase);
 
                             for (let d = new Date(desde); d <= hasta; d.setDate(d.getDate() + 1)) {
                                 const nombreDia = diasSemana[d.getDay()];

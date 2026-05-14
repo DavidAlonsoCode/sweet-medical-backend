@@ -2,6 +2,8 @@ import express from "express";
 
 import MedicoController from "../controllers/medico.controller.js";
 import TurnoController from "../controllers/turno.controller.js";
+import {medicoSchema} from "../validators/medicoSchemas.js";
+import {validateMedicoSchemaMiddleware} from "../middlewares/medico.schema.validator.middleware.js";
 
 const medicoController = MedicoController.instance();
 const turnoController = TurnoController.instance();
@@ -12,7 +14,8 @@ const router = express.Router();
 router
   .route("/")
   .get((req, res, next) => medicoController.getMedicos(req, res, next))
-  .post((req, res, next) => medicoController.createMedico(req, res, next));
+  .post(validateMedicoSchemaMiddleware(medicoSchema),(req, res, next) =>
+      medicoController.createMedico(req, res, next));
 
 router
   .route("/:matricula")

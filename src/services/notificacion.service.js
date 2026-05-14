@@ -18,11 +18,15 @@ class NotificacionService {
   }
 
   getNotificacionesSinLeer(usuario) {
-    return this.notificacionRepository.getNotificacionesSinLeer(usuario);
+    return this.notificacionRepository
+        .getNotificacionesSinLeer(usuario)
+        .then((notificaciones) => notificaciones.map(n => new Notificacion(n)));
   }
 
   getNotificacionesLeidas(usuario) {
-    return this.notificacionRepository.getNotificacionesLeidas(usuario);
+    return this.notificacionRepository
+        .getNotificacionesLeidas(usuario)
+        .then((notificaciones) => notificaciones.map(n => new Notificacion(n)));
   }
 
   marcarComoLeida(id) {
@@ -32,6 +36,7 @@ class NotificacionService {
         if (!notificacionData) throw new NotificacionNotFoundError(id);
         const notificacion = new Notificacion(notificacionData);
         notificacion.marcarComoLeida();
+
         return this.notificacionRepository.updateNotificacion(id, notificacion);
       });
   }

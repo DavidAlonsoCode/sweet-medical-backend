@@ -1,66 +1,33 @@
+import NotificacionModel from '../models/notificacion.model.js';
+
 class NotificacionRepository {
-  constructor() {
-    this.notificaciones = [];
-    this.nextId = 0;
-  }
+  constructor() { }
 
-  createNotificacion(notificacion) {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        const newNotificacion = {
-          id: String(++this.nextId),
-          ...notificacion,
-        };
-        this.notificaciones.push(newNotificacion);
-        resolve(newNotificacion.id);
-      }, 500);
-    });
-  }
+    async createNotificacion(notificacionData) {
+        const nuevaNotificacion = new NotificacionModel(notificacionData);
+        const guardada = await nuevaNotificacion.save();
+        return guardada._id;
+    }
 
-  getNotificacionesSinLeer(usuario) {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        const result = this.notificaciones.filter(
-          (n) => n.destinatario === usuario && !n.leida,
+    async getNotificacionesSinLeer(usuario) {
+        return await NotificacionModel.find({ destinatario: usuario, leida: false });
+    }
+
+    async getNotificacionesLeidas(usuario) {
+        return await NotificacionModel.find({ destinatario: usuario, leida: true });
+    }
+
+    async getNotificacionById(id) {
+        return await NotificacionModel.findById(id);
+    }
+
+    async updateNotificacion(id, notificacionData) {
+        return await NotificacionModel.findByIdAndUpdate(
+            id,
+            notificacionData,
+            { returnDocument: 'after' }
         );
-        resolve(result);
-      }, 500);
-    });
-  }
-
-  getNotificacionesLeidas(usuario) {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        const result = this.notificaciones.filter(
-          (n) => n.destinatario === usuario && n.leida,
-        );
-        resolve(result);
-      }, 500);
-    });
-  }
-
-  getNotificacionById(id) {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        const notif = this.notificaciones.find((n) => n.id === id);
-        resolve(notif);
-      }, 500);
-    });
-  }
-
-  updateNotificacion(id, notificacionData) {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        const index = this.notificaciones.findIndex((n) => n.id === id);
-        if (index === -1) resolve(null);
-        this.notificaciones[index] = {
-          ...this.notificaciones[index],
-          ...notificacionData,
-        };
-        resolve(this.notificaciones[index]);
-      }, 500);
-    });
-  }
+    }
 
   static instance() {
     this._instance ||= new this();

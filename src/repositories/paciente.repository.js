@@ -4,9 +4,19 @@ import ObraSocialModel from '../models/obraSocial.model.js';
 class PacienteRepository {
     constructor() { }
 
-    async getAllPacientes(filtros = {}) {
-        // Solo traemos los que no están borrados
-        return await PacienteModel.find({ ...filtros, deleted: false });
+    async getAllPacientes(filtros = {}, page = 1, limit = 10) {
+        const skip = (page - 1) * limit;
+        const query = { ...filtros, deleted: false };
+
+        const [data, totalItems] = await Promise.all([
+            PacienteModel.find(query).skip(skip).limit(limit),
+            PacienteModel.countDocuments(query)
+        ]);
+
+        return {
+            data,
+            meta: { totalItems, itemsPerPage: limit, currentPage: page, totalPages: Math.ceil(totalItems / limit) }
+        };
     }
 
     async getPacienteByDni(dni) {
@@ -14,24 +24,51 @@ class PacienteRepository {
     }
 
     async createPaciente(pacienteData) {
-        const osDoc = await ObraSocialModel.findById(pacienteData.obraSocial);
+        let datosFinales = { ...pacienteData };
 
-        const datosFinales = {
-            ...pacienteData,
-            obraSocial: {
-                id: osDoc._id,
-                nombre: osDoc.nombre
+        // Si viene obra social, buscamos su info para guardarla desnormalizada
+        if (pacienteData.obraSocial) {
+            const osDoc = await ObraSocialModel.findById(pacienteData.obraSocial);
+            if (osDoc) {
+                datosFinales.obraSocial = {
+                    id: osDoc._id,
+                    nombre: osDoc.nombre
+                };
+            } else {
+                delete datosFinales.obraSocial; // Para no guardar basura
             }
-        };
+        }
 
-        const nuevoPaciente = new PacienteModel(datosFinales);
-        return await nuevoPaciente.save();
+        // Hacemos un upsert: Busca por DNI.
+        // Si existe (incluso borrado), lo actualiza y lo vuelve a "activar" (deleted: false).
+        // Si no existe, lo crea desde cero.
+        const pacienteGuardado = await PacienteModel.findOneAndUpdate(
+            { dni: pacienteData.dni },
+            { $set: { ...datosFinales, deleted: false } },
+            { returnDocument: 'after', upsert: true, runValidators: true }
+        );
+
+        return pacienteGuardado;
     }
 
     async updatePacienteByDni(dni, pacienteUpdateData) {
+        let datosFinales = { ...pacienteUpdateData };
+
+        // Solo buscamos en la BD si la obraSocial es un String (el ID nuevo enviado por el usuario).
+        // Si es un objeto, significa que el service nos pasó la obra social que ya tenía y no hay que tocarla.
+        if (pacienteUpdateData.obraSocial && typeof pacienteUpdateData.obraSocial === 'string') {
+            const osDoc = await ObraSocialModel.findById(pacienteUpdateData.obraSocial);
+            if (osDoc) {
+                datosFinales.obraSocial = {
+                    id: osDoc._id,
+                    nombre: osDoc.nombre
+                };
+            }
+        }
+
         return await PacienteModel.findOneAndUpdate(
             { dni, deleted: false },
-            pacienteUpdateData,
+            datosFinales,
             { returnDocument: 'after' }
         );
     }
