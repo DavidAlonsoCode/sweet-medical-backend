@@ -9,46 +9,51 @@ class TurnoRepository {
   async getAllTurnos(filtros = {}, page = 1, limit = 10) {
     const skip = (page - 1) * limit;
 
-    // filtro para NO traer los cancelados
-    const query = { estado: { $ne: 'CANCELADO' } };
+    const query = filtros.estado ? {} : { estado: { $ne: 'CANCELADO' } };
 
-    if (filtros.especialidades) {
-      validarId(filtros.especialidades, 'especialidades');
-      query['especialidades.id'] = filtros.especialidades;
+    for (const [key, value] of Object.entries(filtros)) {
+      if (key === 'page' || key === 'limit' || value === undefined || value === '') continue;
+
+      switch (key) {
+        case 'fechaDesde':
+          query.fechaHora = { ...query.fechaHora, $gte: new Date(value) };
+          break;
+        case 'fechaHasta':
+          query.fechaHora = { ...query.fechaHora, $lte: new Date(value) };
+          break;
+
+        case 'practica':
+        case 'especialidad':
+        case 'sede':
+          query[`${key}.id`] = value;
+          break;
+
+        case 'pacienteDni':
+        case 'medicoMatricula':
+        case 'estado':
+        case '_id':
+          query[key] = value;
+          break;
+
+        default:
+          query[key] = value;
+          break;
+      }
     }
 
-    if (filtros.practicas) {
-      validarId(filtros.practicas, 'practicas');
-      query['practicas.id'] = filtros.practicas;
-    }
-
-    if (filtros.sedes) {
-      validarId(filtros.sedes, 'sedes');
-      query['sedes.id'] = filtros.sedes;
-    }
-
-    // lógica para rangos de fechas
-    if (filtros.fechaDesde || filtros.fechaHasta) {
-      query.fechaHora = {};
-      if (filtros.fechaDesde) query.fechaHora.$gte = new Date(filtros.fechaDesde);
-      if (filtros.fechaHasta) query.fechaHora.$lte = new Date(filtros.fechaHasta);
-      delete query.fechaDesde;
-      delete query.fechaHasta;
-    }
-
-    // ejecución en paralelo con paginación
+    // 3. Ejecución en paralelo con paginación
     const [data, totalItems] = await Promise.all([
       TurnoModel.find(query).skip(skip).limit(limit),
       TurnoModel.countDocuments(query)
     ]);
 
-    // Devolvemos la estructura estándar
+    // 4. Respuesta estructurada
     return {
       data,
       meta: {
         totalItems,
-        itemsPerPage: limit,
-        currentPage: page,
+        itemsPerPage: Number(limit),
+        currentPage: Number(page),
         totalPages: Math.ceil(totalItems / limit)
       }
     };
