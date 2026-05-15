@@ -12,18 +12,23 @@ class NotificacionService {
   async createNotificacion(notificacionData) {
     const nuevaNotificacion = new Notificacion(notificacionData);
 
-    const guardada = await this.notificacionRepository.createNotificacion(nuevaNotificacion);
+    const guardada =
+      await this.notificacionRepository.createNotificacion(nuevaNotificacion);
     return new Notificacion(guardada);
   }
 
-
   async getAllNotificaciones(filtros = {}, page = 1, limit = 10) {
-    const { data, meta } = await this.notificacionRepository.getAllNotificaciones(filtros, page, limit);
+    const { data, meta } =
+      await this.notificacionRepository.getAllNotificaciones(
+        filtros,
+        page,
+        limit,
+      );
 
     return {
       // Mapeamos cada documento de la DB a una instancia del dominio Notificacion
-      data: data.map(n => new Notificacion(n)),
-      meta
+      data: data.map((n) => new Notificacion(n)),
+      meta,
     };
   }
 
@@ -33,9 +38,19 @@ class NotificacionService {
       throw new NotificacionNotFoundError(id);
     }
 
-    const notificacion = new Notificacion({ ...existente, ...notificacionData });
+    // Extraemos los datos del documento de Mongoose para mezclarlos correctamente
+    const existentePlano = existente.toObject
+      ? existente.toObject()
+      : existente;
+    const notificacion = new Notificacion({
+      ...existentePlano,
+      ...notificacionData,
+    });
 
-    const actualizada = await this.notificacionRepository.updateNotificacion(id, notificacion);
+    const actualizada = await this.notificacionRepository.updateNotificacion(
+      id,
+      notificacion,
+    );
 
     return new Notificacion(actualizada);
   }
