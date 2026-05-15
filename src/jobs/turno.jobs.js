@@ -3,6 +3,10 @@ import NotificacionService from "../services/notificacion.service.js";
 import TurnoRepository from "../repositories/turno.repository.js";
 
 export const programarRecordatorioTurno = (turno) => {
+  if (process.env.NODE_ENV === "test") {
+    return; // Evitamos dejar temporizadores abiertos durante la ejecución de los tests de Jest
+  }
+
   const notificacionService = NotificacionService.instance();
   const idTurno = turno.id || turno._id;
 
@@ -28,20 +32,26 @@ export const programarRecordatorioTurno = (turno) => {
     );
 
     console.log(
-      `[Jobs] ¡Alarma disparada! Creando notificación para el paciente...`,
+      `[Jobs] ¡Alarma disparada! Creando recordatorios para paciente y médico...`,
     );
-    notificacionService
-      .createNotificacion({
+
+    Promise.all([
+      notificacionService.createNotificacion({
         destinatario: turno.pacienteDni,
         remitente: "sistema",
         mensaje: `Recordatorio: Tienes un turno asignado para mañana a las ${horaFormateada} hs con el médico de matrícula ${turno.medicoMatricula}.`,
-      })
-      .catch((err) =>
-        console.error(
-          `[Jobs] Error enviando recordatorio del turno ${idTurno}:`,
-          err,
-        ),
-      );
+      }),
+      notificacionService.createNotificacion({
+        destinatario: turno.medicoMatricula,
+        remitente: "sistema",
+        mensaje: `Recordatorio: Mañana a las ${horaFormateada} hs tienes un turno con el paciente de DNI ${turno.pacienteDni}.`,
+      }),
+    ]).catch((err) =>
+      console.error(
+        `[Jobs] Error enviando recordatorios del turno ${idTurno}:`,
+        err,
+      ),
+    );
   });
 };
 
@@ -54,6 +64,10 @@ export const cancelarRecordatorioTurno = (idTurno) => {
 };
 
 export const recuperarRecordatoriosProgramados = () => {
+  if (process.env.NODE_ENV === "test") {
+    return;
+  }
+
   console.log("[Jobs] Recuperando temporizadores de turnos pendientes...");
   const repository = TurnoRepository.instance();
 
