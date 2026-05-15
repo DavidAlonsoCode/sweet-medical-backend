@@ -7,6 +7,7 @@ import { turnoExists, verifyCancelTime } from "../validators/turnoControl.js";
 import Turno from "../domain/Turno.js";
 import {MedicoNoBrindaServicioError, TurnoError} from "../errors/turno.errors.js";
 import CoberturaService from "./cobertura.service.js";
+import EspecialidadModel from "../models/especialidad.model.js";
 
 class TurnoService {
   constructor({
@@ -22,54 +23,140 @@ class TurnoService {
   }
 
     createTurno(turnoData) {
-        // Armamos un objeto JavaScript plano
-        // Convertimos la fecha '20-05-2026' y hora '10:00' a un objeto Date válido
-        const [dia, mes, anio] = turnoData.fecha.split('-');
-        const fechaHoraReal = new Date(`${anio}-${mes}-${dia}T${turnoData.hora}:00`);
 
-        const turnoAProcesar = {
-            ...turnoData,
-            fechaHora: fechaHoraReal
-        };
+    // Convertimos fecha + hora a Date real
+    const [dia, mes, anio] = turnoData.fecha.split('-');
 
-        return Promise.resolve()
-            .then(() => {
-                return Promise.all([
-                    this.pacienteService.getPacienteByDni(turnoAProcesar.pacienteDni),
-                    this.medicoService.getMedicoByMatricula(turnoAProcesar.medicoMatricula)
-                ]).then(([paciente, medico]) => {
-                    // Le pasamos el objeto plano a las validaciones
-                    this._validarRequisitosMedico(medico, turnoAProcesar);
+    const fechaHoraReal = new Date(
+        `${anio}-${mes}-${dia}T${turnoData.hora}:00`
+    );
 
-                    return medicoAvailable(medico, turnoAProcesar.fechaHora)
-                        .then(() => this.turnoRepository.getAllTurnos({medicoMatricula: medico.matricula}))
-                        .then((resultado) => medicoHasTurno(resultado.data, turnoAProcesar.fechaHora, medico));
-                })
-                    // Le pasamos el objeto plano al Repositorio.
-                    // El Repository se encarga de buscar los nombres y armar el model de Mongoose
-                    .then(() => this.turnoRepository.createTurno(turnoAProcesar))
-                    .then((turnoCreado) => {
-                        return Promise.all([
-                            this.notificacionService.createNotificacion({
-                                destinatario: turnoAProcesar.medicoMatricula,
-                                remitente: "sistema",
-                                mensaje: `Se ha solicitado un nuevo turno para el ${turnoAProcesar.fechaHora.toLocaleDateString('es-AR')} a las ${turnoAProcesar.fechaHora.toLocaleTimeString('es-AR', {
-                                    hour: '2-digit',
-                                    minute: '2-digit'
-                                })}.`
-                            }),
-                            this.notificacionService.createNotificacion({
-                                destinatario: turnoAProcesar.pacienteDni,
-                                remitente: "sistema",
-                                mensaje: `Tu turno fue reservado correctamente para el ${turnoAProcesar.fechaHora.toLocaleDateString('es-AR')} a las ${turnoAProcesar.fechaHora.toLocaleTimeString('es-AR', {
-                                    hour: '2-digit',
-                                    minute: '2-digit'
-                                })}.`
-                            })
-                        ]).then(() => turnoCreado._id); // Retornamos el _id que generó la base de datos
-                    });
-            });
-    }
+    const turnoAProcesar = {
+        ...turnoData,
+        fechaHora: fechaHoraReal
+    };
+
+    return Promise.resolve()
+
+        // Buscar paciente y médico
+        .then(() => {
+
+            return Promise.all([
+                this.pacienteService.getPacienteByDni(
+                    turnoAProcesar.pacienteDni
+                ),
+
+                this.medicoService.getMedicoByMatricula(
+                    turnoAProcesar.medicoMatricula
+                )
+            ]);
+        })
+
+        .then(([paciente, medico]) => {
+
+            // Validaciones
+            this._validarRequisitosMedico(
+                medico,
+                turnoAProcesar
+            );
+
+            return medicoAvailable(
+                medico,
+                turnoAProcesar.fechaHora
+            )
+
+                .then(() =>
+                    this.turnoRepository.getAllTurnos({
+                        medicoMatricula: medico.matricula
+                    })
+                )
+
+                .then((resultado) =>
+                    medicoHasTurno(
+                        resultado.data,
+                        turnoAProcesar.fechaHora,
+                        medico
+                    )
+                )
+
+                .then(() => ({
+                    paciente,
+                    medico
+                }));
+        })
+
+        // Crear turno
+        .then(({ paciente, medico }) => {
+
+            return this.turnoRepository
+                .createTurno(turnoAProcesar)
+
+                .then((turnoCreado) => {
+
+                    let promesaServicio;
+
+                    // Buscar nombre de especialidad
+                    if (turnoAProcesar.especialidad) {
+
+                        promesaServicio =
+                            EspecialidadModel
+                                .findById(
+                                    turnoAProcesar.especialidad
+                                )
+
+                                .then((especialidad) =>
+                                    `la especialidad ${especialidad.nombre}`
+                                );
+
+                    }
+
+                    // Fallback por si no hay especialidad
+                    else {
+
+                        promesaServicio =
+                            Promise.resolve("el servicio solicitado");
+                    }
+
+                    return promesaServicio
+
+                        .then((servicioSolicitado) => {
+
+                            // Formatear fecha
+                            const fechaFormateada =
+                                turnoAProcesar.fechaHora.toLocaleDateString(
+                                    'es-AR'
+                                );
+
+                            // Formatear hora
+                            const horaFormateada =
+                                turnoAProcesar.fechaHora.toLocaleTimeString(
+                                    'es-AR',
+                                    {
+                                        hour: '2-digit',
+                                        minute: '2-digit'
+                                    }
+                                );
+
+                            // Crear notificación
+                            return this.notificacionService
+                                .createNotificacion({
+
+                                    destinatario:
+                                        turnoAProcesar.medicoMatricula,
+
+                                    remitente: "sistema",
+
+                                    mensaje:
+                                        `El paciente ${paciente.nombre || paciente.dni} ` +
+                                        `solicitó un turno para ${servicioSolicitado} ` +
+                                        `el ${fechaFormateada} a las ${horaFormateada}.`
+                                })
+
+                                .then(() => turnoCreado._id);
+                        });
+                });
+        });
+}
 
   _validarRequisitosMedico(medico, turno) {
       const trabajaSede = medico.sedes?.some(s => {
@@ -125,6 +212,59 @@ class TurnoService {
       .then((turno) => turnoExists(turno, id));
   }
 
+  confirmarTurno(id) {
+
+    return this.turnoRepository
+        .getTurnoById(id)
+
+        .then((turnoData) => turnoExists(turnoData, id))
+
+        .then((turnoData) => {
+
+            // Validar que no esté cancelado
+            if (turnoData.estado === "CANCELADO") {
+                throw new TurnoError(
+                    "No se puede confirmar un turno cancelado."
+                );
+            }
+
+            // Actualizar estado
+            return this.turnoRepository.updateTurnoById(id, {
+                estado: "CONFIRMADO"
+            });
+        })
+
+        .then((turnoActualizado) => {
+
+            // Formatear fecha y hora
+            const fechaFormateada =
+                new Date(turnoActualizado.fechaHora)
+                    .toLocaleString('es-AR', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+
+            // Notificar al paciente
+            return this.notificacionService
+                .createNotificacion({
+
+                    destinatario:
+                        turnoActualizado.pacienteDni,
+
+                    remitente: "sistema",
+
+                    mensaje:
+                        `Su turno para la fecha ${fechaFormateada} ` +
+                        `ha sido confirmado.`
+                })
+
+                .then(() => turnoActualizado.id);
+        });
+}
+
   cancelTurno(id) {
     return this.turnoRepository
       .getTurnoById(id)
@@ -138,22 +278,46 @@ class TurnoService {
         return this.turnoRepository.deleteTurnoById(id).then(() => turno);
       })
         .then((canceledTurno) => {
-            // Notificar al Medico to-do lo que sea la contraparte
+
+        // Formatear fecha y hora
+        const fechaFormateada =
+            new Date(canceledTurno.fechaHora)
+                .toLocaleString('es-AR', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+
+        return Promise.all([
+
+            // Notificar al médico
             this.notificacionService.createNotificacion({
                 destinatario: canceledTurno.medicoMatricula,
-                remitente: "sistema",
-                mensaje: `El turno del paciente con DNI ${canceledTurno.pacienteDni} asignado para la fecha ${canceledTurno.fechaHora} ha sido cancelado.`,
-            });
 
-            // Notificar al Paciente
+                remitente: "sistema",
+
+                mensaje:
+                    `El turno del paciente con DNI ${canceledTurno.pacienteDni} ` +
+                    `asignado para la fecha ${fechaFormateada} ` +
+                    `ha sido cancelado.`,
+            }),
+
+            // Notificar al paciente
             this.notificacionService.createNotificacion({
                 destinatario: canceledTurno.pacienteDni,
-                remitente: "sistema",
-                mensaje: `Su turno con el médico ${canceledTurno.medicoMatricula} asignado para la fecha ${canceledTurno.fechaHora} ha sido cancelado.`,
-            });
 
-            return canceledTurno.id;
-        });
+                remitente: "sistema",
+
+                mensaje:
+                    `Su turno con el médico ${canceledTurno.medicoMatricula} ` +
+                    `asignado para la fecha ${fechaFormateada} ` +
+                    `ha sido cancelado.`,
+            })
+
+        ]).then(() => canceledTurno.id);
+    });
   }
 
   marcarTurnoComoRealizado(id) {
