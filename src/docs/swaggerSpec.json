@@ -898,7 +898,69 @@
         }
       }
     },
+    "/turnos/{id}/realizado": {
+      "patch": {
+        "tags": [
+          "Turnos"
+        ],
+        "summary": "Marcar turno como realizado",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Turno marcado como realizado exitosamente"
+          }
+        }
+      }
+    },
     "/notificaciones": {
+      "get": {
+        "tags": [
+          "Notificaciones"
+        ],
+        "summary": "Obtener notificaciones (con filtros dinámicos)",
+        "parameters": [
+          {
+            "name": "usuario",
+            "in": "query",
+            "description": "Filtrar por destinatario/usuario",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "leida",
+            "in": "query",
+            "description": "Filtrar por estado de lectura (true/false)",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de notificaciones",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Notificacion"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "tags": [
           "Notificaciones"
@@ -921,78 +983,12 @@
         }
       }
     },
-    "/notificaciones/sin-leer/{usuario}": {
-      "get": {
-        "tags": [
-          "Notificaciones"
-        ],
-        "summary": "Obtener notificaciones pendientes",
-        "parameters": [
-          {
-            "name": "usuario",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Lista de notificaciones",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Notificacion"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/notificaciones/leidas/{usuario}": {
-      "get": {
-        "tags": [
-          "Notificaciones"
-        ],
-        "summary": "Obtener notificaciones leídas",
-        "parameters": [
-          {
-            "name": "usuario",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Lista de notificaciones",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Notificacion"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/notificaciones/{id}/leida": {
+    "/notificaciones/{id}": {
       "patch": {
         "tags": [
           "Notificaciones"
         ],
-        "summary": "Marcar notificación como leída",
+        "summary": "Actualizar cualquier campo de la notificación (ej: marcar como leída)",
         "parameters": [
           {
             "name": "id",
@@ -1003,9 +999,24 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "leida": {
+                    "type": "boolean",
+                    "example": true
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "Marcada como leída"
+            "description": "Notificación actualizada"
           }
         }
       }
