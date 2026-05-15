@@ -668,16 +668,110 @@
         "tags": [
           "Turnos"
         ],
-        "summary": "Listar todos los turnos activos",
+        "summary": "Listar turnos con filtros dinámicos y paginación",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Número de página",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Cantidad de resultados por página",
+            "schema": {
+              "type": "integer",
+              "default": 10
+            }
+          },
+          {
+            "name": "fechaDesde",
+            "in": "query",
+            "description": "Buscar turnos a partir de esta fecha (ej: 2026-05-15)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "fechaHasta",
+            "in": "query",
+            "description": "Buscar turnos hasta esta fecha (ej: 2026-06-15)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "estado",
+            "in": "query",
+            "description": "Filtrar por estado (RESERVADO, CANCELADO, REALIZADO)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pacienteDni",
+            "in": "query",
+            "description": "DNI del paciente",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "medicoMatricula",
+            "in": "query",
+            "description": "Matrícula del médico",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sede",
+            "in": "query",
+            "description": "ID de la sede",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "especialidad",
+            "in": "query",
+            "description": "ID de la especialidad",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "practica",
+            "in": "query",
+            "description": "ID de la práctica",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Lista de turnos",
+            "description": "Lista de turnos paginada",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Turno"
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Turno"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PaginationMeta"
+                    }
                   }
                 }
               }
