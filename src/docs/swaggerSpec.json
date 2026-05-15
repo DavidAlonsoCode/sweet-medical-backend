@@ -15,9 +15,35 @@
       "description": "Servidor de desarrollo local"
     }
   ],
+  "tags": [
+    {
+      "name": "Sistema"
+    },
+    {
+      "name": "Pacientes"
+    },
+    {
+      "name": "Médicos"
+    },
+    {
+      "name": "Disponibilidades"
+    },
+    {
+      "name": "Servicios"
+    },
+    {
+      "name": "Turnos"
+    },
+    {
+      "name": "Notificaciones"
+    }
+  ],
   "paths": {
     "/healthcheck": {
       "get": {
+        "tags": [
+          "Sistema"
+        ],
         "summary": "Verificar estado de la aplicación",
         "responses": {
           "200": {
@@ -230,6 +256,20 @@
             }
           },
           {
+            "name": "sedes",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "nombre",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "page",
             "in": "query",
             "schema": {
@@ -316,6 +356,309 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "Médico no encontrado"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Médicos"
+        ],
+        "summary": "Actualizar médico completo",
+        "parameters": [
+          {
+            "name": "matricula",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MedicoUpdateInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Médico actualizado"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Médicos"
+        ],
+        "summary": "Borrado lógico de un médico",
+        "parameters": [
+          {
+            "name": "matricula",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Eliminado exitosamente"
+          }
+        }
+      }
+    },
+    "/medicos/{matricula}/disponibilidades": {
+      "get": {
+        "tags": [
+          "Disponibilidades"
+        ],
+        "summary": "Obtener horarios de un médico",
+        "parameters": [
+          {
+            "name": "matricula",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Array de disponibilidades",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Disponibilidad"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Disponibilidades"
+        ],
+        "summary": "Agregar un nuevo bloque horario",
+        "parameters": [
+          {
+            "name": "matricula",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisponibilidadInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Disponibilidad agregada"
+          }
+        }
+      }
+    },
+    "/medicos/{matricula}/disponibilidades/{idDisp}": {
+      "put": {
+        "tags": [
+          "Disponibilidades"
+        ],
+        "summary": "Modificar un bloque horario",
+        "parameters": [
+          {
+            "name": "matricula",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idDisp",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisponibilidadInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Actualizado"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Disponibilidades"
+        ],
+        "summary": "Eliminar un bloque horario",
+        "parameters": [
+          {
+            "name": "matricula",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idDisp",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Eliminado"
+          }
+        }
+      }
+    },
+    "/medicos/{matricula}/servicios": {
+      "post": {
+        "tags": [
+          "Servicios"
+        ],
+        "summary": "Agregar especialidad o práctica con precio personalizado",
+        "parameters": [
+          {
+            "name": "matricula",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServicioInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Servicio agregado"
+          }
+        }
+      }
+    },
+    "/medicos/{matricula}/servicios/{idServicio}": {
+      "put": {
+        "tags": [
+          "Servicios"
+        ],
+        "summary": "Modificar precio o duración de un servicio del médico",
+        "parameters": [
+          {
+            "name": "matricula",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idServicio",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServicioUpdateInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Actualizado"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Servicios"
+        ],
+        "summary": "Eliminar servicio del perfil del médico",
+        "parameters": [
+          {
+            "name": "matricula",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idServicio",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tipo",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "especialidad",
+                "practica"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Eliminado"
           }
         }
       }
@@ -326,38 +669,6 @@
           "Turnos"
         ],
         "summary": "Listar todos los turnos activos",
-        "parameters": [
-          {
-            "name": "pacienteDni",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "medicoMatricula",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "fechaDesde",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            }
-          },
-          {
-            "name": "fechaHasta",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "Lista de turnos",
@@ -439,6 +750,20 @@
             }
           },
           {
+            "name": "medicoMatricula",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sede",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "fechaDesde",
             "in": "query",
             "schema": {
@@ -475,11 +800,123 @@
                 "desc"
               ]
             }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
           }
         ],
         "responses": {
           "200": {
             "description": "Slots disponibles encontrados"
+          }
+        }
+      }
+    },
+    "/turnos/{id}": {
+      "get": {
+        "tags": [
+          "Turnos"
+        ],
+        "summary": "Obtener detalle del turno",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Turno"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Turnos"
+        ],
+        "summary": "Reprogramar turno (modificar fecha/hora)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TurnoCambioInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reprogramado"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Turnos"
+        ],
+        "summary": "Cancelar turno",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Cancelado"
+          }
+        }
+      }
+    },
+    "/notificaciones": {
+      "post": {
+        "tags": [
+          "Notificaciones"
+        ],
+        "summary": "Crear una nueva notificación",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificacionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Notificación creada"
           }
         }
       }
@@ -502,7 +939,73 @@
         ],
         "responses": {
           "200": {
-            "description": "Lista de notificaciones"
+            "description": "Lista de notificaciones",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Notificacion"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notificaciones/leidas/{usuario}": {
+      "get": {
+        "tags": [
+          "Notificaciones"
+        ],
+        "summary": "Obtener notificaciones leídas",
+        "parameters": [
+          {
+            "name": "usuario",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de notificaciones",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Notificacion"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notificaciones/{id}/leida": {
+      "patch": {
+        "tags": [
+          "Notificaciones"
+        ],
+        "summary": "Marcar notificación como leída",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Marcada como leída"
           }
         }
       }
@@ -632,11 +1135,136 @@
             },
             "description": "IDs de especialidades"
           },
+          "practicas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "sedes": {
             "type": "array",
             "items": {
               "type": "string"
             }
+          },
+          "disponibilidades": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DisponibilidadInput"
+            }
+          }
+        }
+      },
+      "MedicoUpdateInput": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string"
+          },
+          "especialidades": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "practicas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sedes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "disponibilidades": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DisponibilidadInput"
+            }
+          }
+        }
+      },
+      "Disponibilidad": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "dia": {
+            "type": "string",
+            "enum": [
+              "Lunes",
+              "Martes",
+              "Miércoles",
+              "Jueves",
+              "Viernes",
+              "Sábado",
+              "Domingo"
+            ]
+          },
+          "inicio": {
+            "type": "string",
+            "example": "09:00"
+          },
+          "fin": {
+            "type": "string",
+            "example": "13:00"
+          }
+        }
+      },
+      "DisponibilidadInput": {
+        "type": "object",
+        "properties": {
+          "dia": {
+            "type": "string"
+          },
+          "inicio": {
+            "type": "string"
+          },
+          "fin": {
+            "type": "string"
+          }
+        }
+      },
+      "ServicioInput": {
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "especialidad",
+              "practica"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "duracionMinutos": {
+            "type": "integer"
+          },
+          "costo": {
+            "type": "integer"
+          }
+        }
+      },
+      "ServicioUpdateInput": {
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "especialidad",
+              "practica"
+            ]
+          },
+          "duracionMinutos": {
+            "type": "integer"
+          },
+          "costo": {
+            "type": "integer"
           }
         }
       },
@@ -707,28 +1335,67 @@
           }
         }
       },
-      "Disponibilidad": {
+      "TurnoCambioInput": {
+        "type": "object",
+        "required": [
+          "fecha",
+          "hora"
+        ],
+        "properties": {
+          "fecha": {
+            "type": "string",
+            "example": "13-05-2026"
+          },
+          "hora": {
+            "type": "string",
+            "example": "14:00"
+          }
+        }
+      },
+      "Notificacion": {
         "type": "object",
         "properties": {
-          "dia": {
-            "type": "string",
-            "enum": [
-              "Lunes",
-              "Martes",
-              "Miércoles",
-              "Jueves",
-              "Viernes",
-              "Sábado",
-              "Domingo"
-            ]
+          "_id": {
+            "type": "string"
           },
-          "inicio": {
-            "type": "string",
-            "example": "09:00"
+          "destinatario": {
+            "type": "string"
           },
-          "fin": {
+          "remitente": {
+            "type": "string"
+          },
+          "mensaje": {
+            "type": "string"
+          },
+          "fechaCreacion": {
             "type": "string",
-            "example": "13:00"
+            "format": "date-time"
+          },
+          "fechaLeida": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "leida": {
+            "type": "boolean"
+          }
+        }
+      },
+      "NotificacionInput": {
+        "type": "object",
+        "required": [
+          "destinatario",
+          "remitente",
+          "mensaje"
+        ],
+        "properties": {
+          "destinatario": {
+            "type": "string"
+          },
+          "remitente": {
+            "type": "string"
+          },
+          "mensaje": {
+            "type": "string"
           }
         }
       },
