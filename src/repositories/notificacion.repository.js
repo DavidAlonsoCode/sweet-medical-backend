@@ -16,7 +16,7 @@ class NotificacionRepository {
                     break;
 
                 case 'leida':
-                    query.leida = value === 'true';
+                    query.leida = value === true || value === 'true';
                     break;
 
                 case 'fechaDesde':
@@ -67,11 +67,11 @@ class NotificacionRepository {
     }
 
     async updateNotificacion(id, notificacionData) {
-        return await NotificacionModel.findByIdAndUpdate(
-            id,
-            notificacionData,
-            { returnDocument: 'after' }
-        );
+    return await NotificacionModel.findByIdAndUpdate(
+        id,
+        notificacionData,
+        { new: true }
+    );
     }
 
     async deleteNotificacionById(id) {
