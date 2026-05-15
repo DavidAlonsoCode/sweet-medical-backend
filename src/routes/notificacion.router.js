@@ -1,33 +1,25 @@
 import express from "express";
-
 import NotificacionController from "../controllers/notificacion.controller.js";
 
 const notificacionController = NotificacionController.instance();
-
 const router = express.Router();
 
 router
   .route("/")
-  .post((req, res, next) =>
-    notificacionController.createNotificacion(req, res, next),
-  );
-
-router
-  .route("/sin-leer/:usuario")
+  // Obtener notificaciones (con filtros dinámicos por query params)
   .get((req, res, next) =>
-    notificacionController.getNotificacionesSinLeer(req, res, next),
+    notificacionController.getAllNotificaciones(req, res, next)
   )
-
-router
-  .route("/leidas/:usuario")
-  .get((req, res, next) =>
-    notificacionController.getNotificacionesLeidas(req, res, next),
+  // Crear una nueva notificación
+  .post((req, res, next) =>
+    notificacionController.createNotificacion(req, res, next)
   );
 
 router
-  .route("/:id/leida")
+  .route("/:id")
+  // Actualizar cualquier campo de la notificación (ej: marcar como leída o no leída)
   .patch((req, res, next) =>
-    notificacionController.marcarComoLeida(req, res, next),
+    notificacionController.updateNotificacion(req, res, next)
   );
 
 export default router;

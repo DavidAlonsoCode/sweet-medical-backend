@@ -5,7 +5,7 @@ class NotificacionRepository {
 
     async getAllNotificaciones(filtros = {}, page = 1, limit = 10) {
         const skip = (page - 1) * limit;
-        const query = {};
+        const query = { deleted: false };
 
         for (const [key, value] of Object.entries(filtros)) {
             if (key === 'page' || key === 'limit' || value === undefined || value === '') continue;
@@ -70,6 +70,14 @@ class NotificacionRepository {
         return await NotificacionModel.findByIdAndUpdate(
             id,
             notificacionData,
+            { returnDocument: 'after' }
+        );
+    }
+
+    async deleteNotificacionById(id) {
+        return await NotificacionModel.findByIdAndUpdate(
+            id,
+            { deleted: true },
             { returnDocument: 'after' }
         );
     }
