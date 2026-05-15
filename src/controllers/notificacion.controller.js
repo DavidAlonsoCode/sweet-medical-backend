@@ -6,43 +6,51 @@ class NotificacionController {
     this.notificacionService = notificacionService;
   }
 
-  createNotificacion(req, res, next) {
-  const result = createNotificacionSchema.safeParse(req.body);
-  if (!result.success) {
-    return res.status(400).json({
-      error: result.error.issues.map(e =>
-        e.code === "invalid_type"
-          ? `El campo ${e.path[0]} es obligatorio.`
-          : e.message
-      ),
-    });
-  }
-  
-  return this.notificacionService
-    .createNotificacion(result.data)
-    .then((id) => res.status(201).json({ id }))
-    .catch(next);
-}
+  async createNotificacion(req, res, next) {
+    try {
+      const result = createNotificacionSchema.safeParse(req.body);
 
-  getNotificacionesSinLeer(req, res, next) {
-    return this.notificacionService
-      .getNotificacionesSinLeer(req.params.usuario)
-      .then((notificaciones) => res.status(200).json(notificaciones))
-      .catch(next);
+      if (!result.success) {
+        return res.status(400).json({
+          error: result.error.issues.map(e =>
+            e.code === "invalid_type"
+              ? `El campo ${e.path[0]} es obligatorio.`
+              : e.message
+          ),
+        });
+      }
+
+      const nuevaNotificacion = await this.notificacionService.createNotificacion(result.data);
+      return res.status(201).json(nuevaNotificacion);
+    } catch (error) {
+      next(error);
+    }
   }
 
-  getNotificacionesLeidas(req, res, next) {
-    return this.notificacionService
-      .getNotificacionesLeidas(req.params.usuario)
-      .then((notificaciones) => res.status(200).json(notificaciones))
-      .catch(next);
+  async getAllNotificaciones(req, res, next) {
+    try {
+      // Extraemos page y limit, y agrupamos el resto en 'filtros'
+      const { page = 1, limit = 10, ...filtros } = req.query;
+
+      const result = await this.notificacionService.getAllNotificaciones(filtros, page, limit);
+
+      return res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
   }
 
-  marcarComoLeida(req, res, next) {
-    return this.notificacionService
-      .marcarComoLeida(req.params.id)
-      .then((notificacion) => res.status(200).json(notificacion))
-      .catch(next);
+  async updateNotificacion(req, res, next) {
+    try {
+      const id = req.params.id;
+      const updateData = req.body;
+
+      const notificacionActualizada = await this.notificacionService.updateNotificacion(id, updateData);
+
+      return res.status(200).json(notificacionActualizada);
+    } catch (error) {
+      next(error);
+    }
   }
 
   static instance() {

@@ -3,7 +3,7 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-const connectionString = process.env.MONGO_URI || 'mongodb+srv://root:12345@cluster0.orjkrgi.mongodb.net/gestion_turnos_db?appName=Cluster0';
+const connectionString = process.env.MONGO_URI;
 
 export const connectDB = async () => {
     try {

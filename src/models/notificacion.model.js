@@ -8,6 +8,7 @@ const notificacionSchema = new mongoose.Schema(
         fechaCreacion: { type: Date, default: Date.now },
         fechaLeida: { type: Date, default: null },
         leida: { type: Boolean, default: false },
+        deleted: { type: Boolean, default: false },
     },
     {
         versionKey: false,
@@ -16,4 +17,4 @@ const notificacionSchema = new mongoose.Schema(
 
 const NotificacionModel = mongoose.model("Notificacion", notificacionSchema);
 
-export default NotificacionModel;
+export default NotificacionModel; //

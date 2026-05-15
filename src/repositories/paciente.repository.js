@@ -6,7 +6,37 @@ class PacienteRepository {
 
     async getAllPacientes(filtros = {}, page = 1, limit = 10) {
         const skip = (page - 1) * limit;
-        const query = { ...filtros, deleted: false };
+
+        const query = { deleted: false };
+
+        for (const [key, value] of Object.entries(filtros)) {
+            if (key === 'page' || key === 'limit' || value === undefined || value === '') continue;
+
+            switch (key) {
+                case 'nombre':
+                    query.nombre = { $regex: value, $options: 'i' };
+                    break;
+
+                case 'obraSocial':
+                    query['obraSocial.id'] = value;
+                    break;
+
+                case 'dni':
+                case 'usuario':
+                case 'plan':
+                case '_id':
+                    query[key] = value;
+                    break;
+
+                case 'deleted':
+                    query.deleted = value === 'true';
+                    break;
+
+                default:
+                    query[key] = value;
+                    break;
+            }
+        }
 
         const [data, totalItems] = await Promise.all([
             PacienteModel.find(query).skip(skip).limit(limit),
@@ -15,7 +45,12 @@ class PacienteRepository {
 
         return {
             data,
-            meta: { totalItems, itemsPerPage: limit, currentPage: page, totalPages: Math.ceil(totalItems / limit) }
+            meta: {
+                totalItems,
+                itemsPerPage: Number(limit),
+                currentPage: Number(page),
+                totalPages: Math.ceil(totalItems / limit)
+            }
         };
     }
 

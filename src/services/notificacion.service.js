@@ -9,41 +9,54 @@ class NotificacionService {
     this.notificacionRepository = notificacionRepository;
   }
 
-  createNotificacion(notificacionData) {
-    return Promise.resolve().then(() => {
-      const nuevaNotificacion = new Notificacion(notificacionData);
+  async createNotificacion(notificacionData) {
+    const nuevaNotificacion = new Notificacion(notificacionData);
 
-      return this.notificacionRepository.createNotificacion(nuevaNotificacion);
+    const guardada =
+      await this.notificacionRepository.createNotificacion(nuevaNotificacion);
+    return new Notificacion(guardada);
+  }
+
+  async getAllNotificaciones(filtros = {}, page = 1, limit = 10) {
+    const { data, meta } =
+      await this.notificacionRepository.getAllNotificaciones(
+        filtros,
+        page,
+        limit,
+      );
+
+    return {
+      // Mapeamos cada documento de la DB a una instancia del dominio Notificacion
+      data: data.map((n) => new Notificacion(n)),
+      meta,
+    };
+  }
+
+  async updateNotificacion(id, notificacionData) {
+    const existente = await this.notificacionRepository.getNotificacionById(id);
+    if (!existente) {
+      throw new NotificacionNotFoundError(id);
+    }
+
+    // Extraemos los datos del documento de Mongoose para mezclarlos correctamente
+    const existentePlano = existente.toObject
+      ? existente.toObject()
+      : existente;
+    const notificacion = new Notificacion({
+      ...existentePlano,
+      ...notificacionData,
     });
-  }
 
-  getNotificacionesSinLeer(usuario) {
-    return this.notificacionRepository
-        .getNotificacionesSinLeer(usuario)
-        .then((notificaciones) => notificaciones.map(n => new Notificacion(n)));
-  }
+    const actualizada = await this.notificacionRepository.updateNotificacion(
+      id,
+      notificacion,
+    );
 
-  getNotificacionesLeidas(usuario) {
-    return this.notificacionRepository
-        .getNotificacionesLeidas(usuario)
-        .then((notificaciones) => notificaciones.map(n => new Notificacion(n)));
-  }
-
-  marcarComoLeida(id) {
-    return this.notificacionRepository
-      .getNotificacionById(id)
-      .then((notificacionData) => {
-        if (!notificacionData) throw new NotificacionNotFoundError(id);
-        const notificacion = new Notificacion(notificacionData);
-        notificacion.marcarComoLeida();
-
-        return this.notificacionRepository.updateNotificacion(id, notificacion);
-      });
+    return new Notificacion(actualizada);
   }
 
   static instance() {
     this._instance ||= new this();
-
     return this._instance;
   }
 }
