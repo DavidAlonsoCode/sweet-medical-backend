@@ -992,29 +992,6 @@
         }
       }
     },
-    "/turnos/{id}/realizado": {
-      "patch": {
-        "tags": [
-          "Turnos"
-        ],
-        "summary": "Marcar turno como realizado",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Turno marcado como realizado exitosamente"
-          }
-        }
-      }
-    },
     "/notificaciones": {
       "get": {
         "tags": [
