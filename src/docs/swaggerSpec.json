@@ -813,7 +813,7 @@
         }
       }
     },
-    "/turnos/disponibles/busqueda": {
+    "/turnos/disponibles": {
       "get": {
         "tags": [
           "Turnos"

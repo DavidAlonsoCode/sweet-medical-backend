@@ -28,22 +28,29 @@ describe("TurnoController UNIT", () => {
             req.body = { pacienteDni: "123", medicoMatricula: "456", fecha: "20-05-2026", hora: "10:00" };
             mockTurnoService.createTurno.mockResolvedValue("id_turno_999");
 
-            await turnoController.createTurno(req, res);
+            // Agregamos "next" a la llamada por buenas prácticas
+            await turnoController.createTurno(req, res, next);
 
             expect(mockTurnoService.createTurno).toHaveBeenCalledWith(req.body);
             expect(res.status).toHaveBeenCalledWith(201);
             expect(res.json).toHaveBeenCalledWith({ id: "id_turno_999" });
+            expect(next).not.toHaveBeenCalled(); // Validamos que no haya errores
         });
 
-        test("debería atrapar el error del servicio y devolver el statusCode correspondiente (ej: 409 Conflicto)", async () => {
+        test("debería atrapar el error del servicio y delegarlo a next()", async () => {
             const mockError = new Error("El médico ya tiene un turno");
-            mockError.statusCode = 409; // Simulamos un error custom de dominio
+            mockError.statusCode = 409;
             mockTurnoService.createTurno.mockRejectedValue(mockError);
 
-            await turnoController.createTurno(req, res);
+            // Ahora sí le pasamos "next" para que el .catch(next) funcione
+            await turnoController.createTurno(req, res, next);
 
-            expect(res.status).toHaveBeenCalledWith(409);
-            expect(res.json).toHaveBeenCalledWith({ message: "El médico ya tiene un turno" });
+            // Validamos que el controlador haya delegado la responsabilidad al middleware de errores
+            expect(next).toHaveBeenCalledWith(mockError);
+
+            // Validamos que el controlador no haya intentado responder por su cuenta
+            expect(res.status).not.toHaveBeenCalled();
+            expect(res.json).not.toHaveBeenCalled();
         });
     });
 
