@@ -4,9 +4,9 @@ const diasSemana = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sába
 
 const medicoSchema = new mongoose.Schema({
     usuario: { type: String, required: true },
+    password: { type: String, required: true }, // <-- Agregado en texto plano
     matricula: { type: String, required: true, unique: true },
     nombre: { type: String, required: true },
-
     especialidades: [{
         _id: false,
         id: { type: mongoose.Schema.Types.ObjectId, ref: 'Especialidad' },
@@ -14,7 +14,6 @@ const medicoSchema = new mongoose.Schema({
         duracionMinutos: Number,
         costo: Number
     }],
-
     practicas: [{
         _id: false,
         id: { type: mongoose.Schema.Types.ObjectId, ref: 'Practica' },
@@ -22,7 +21,6 @@ const medicoSchema = new mongoose.Schema({
         duracionMinutos: Number,
         costo: Number
     }],
-
     sedes: [{
         _id: false,
         id: { type: mongoose.Schema.Types.ObjectId, ref: 'Sede' },
@@ -30,7 +28,6 @@ const medicoSchema = new mongoose.Schema({
         duracionMinutos: Number,
         costo: Number
     }],
-
     disponibilidades: [{
         _id: false,
         id: String,

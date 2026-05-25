@@ -130,6 +130,10 @@ class MedicoRepository {
     return doc.nombre;
   }
 
+    async getMedicoByUsuario(usuario) {
+        return await MedicoModel.findOne({ usuario, deleted: false });
+    }
+
   static instance() {
     this._instance ||= new this();
     return this._instance;

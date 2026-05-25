@@ -20,6 +20,7 @@ const diasSemana = [
 class Medico {
   constructor({
     usuario,
+    password,
     matricula,
     nombre,
     especialidades = [],
@@ -28,6 +29,7 @@ class Medico {
     disponibilidades = [],
   }) {
     this.usuario = usuario;
+    this.password = password;
     this.matricula = matricula;
     this.nombre = nombre;
     this.especialidades = especialidades;
