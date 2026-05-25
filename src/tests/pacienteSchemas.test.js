@@ -7,6 +7,7 @@ describe("Paciente Zod Schemas UNIT", () => {
             const datosValidos = {
                 dni: "35123456",
                 usuario: "juanp",
+                password: "password123", // <-- AGREGADO
                 nombre: "Juan Perez",
                 obraSocial: "6a03ad88f02e9ee201078196",
                 plan: "210"
@@ -18,8 +19,9 @@ describe("Paciente Zod Schemas UNIT", () => {
 
         test("debería fallar si el DNI tiene menos de 7 caracteres", () => {
             const datosDniCorto = {
-                dni: "123456", // 6 caracteres
+                dni: "123456",
                 usuario: "juanp",
+                password: "password123", // <-- AGREGADO
                 nombre: "Juan Perez"
             };
 
@@ -32,7 +34,7 @@ describe("Paciente Zod Schemas UNIT", () => {
     describe("pacienteUpdateSchema (Actualización Parcial)", () => {
         test("debería permitir actualizar SOLAMENTE el nombre sin requerir el DNI", () => {
             const payloadActualizacion = {
-                nombre: "Juan Carlos Perez" // El DNI viene por parámetro en la URL, no en el body
+                nombre: "Juan Carlos Perez"
             };
 
             const result = pacienteUpdateSchema.safeParse(payloadActualizacion);
