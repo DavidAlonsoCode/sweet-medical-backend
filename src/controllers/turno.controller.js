@@ -40,7 +40,7 @@ class TurnoController {
             )
             .catch(next);
     }
-
+    /*
     markTurnoAsRealizado(req, res, next) {
         const { id } = req.params;
 
@@ -53,7 +53,7 @@ class TurnoController {
             })
             .catch(next);
     }
-
+    */
     cambiarHorarioTurno(req, res, next) {
         const { id } = req.params;
         const { fecha, hora } = req.body;
@@ -73,6 +73,37 @@ class TurnoController {
             .buscarTurnosDisponibles(req.query)
             .then((turnos) => res.status(200).json(turnos))
             .catch(next);
+    }
+
+    updateTurno(req, res, next) {
+        const { id } = req.params;
+        const { estado, fecha, hora } = req.body;
+
+        // Si mandan estado CONFIRMADO
+        if (estado === "CONFIRMADO") {
+            return this.turnoService
+                .confirmarTurno(id)
+                .then((idActualizado) => res.status(200).json({ message: `Turno ${idActualizado} confirmado exitosamente.` }))
+                .catch(next);
+        }
+
+        // Si mandan estado REALIZADO
+        if (estado === "REALIZADO") {
+            return this.turnoService
+                .marcarTurnoComoRealizado(id)
+                .then((idActualizado) => res.status(200).json({ message: `Turno ${idActualizado} marcado como REALIZADO.` }))
+                .catch(next);
+        }
+
+        // Si mandan fecha y hora (Reprogramación)
+        if (fecha && hora) {
+            return this.turnoService
+                .cambiarHorarioTurno(id, fecha, hora)
+                .then((idActualizado) => res.status(200).json({ message: `Horario del turno ${idActualizado} modificado exitosamente.` }))
+                .catch(next);
+        }
+
+        return res.status(400).json({ error: "No se enviaron datos válidos para actualizar." });
     }
 
     static instance() {
