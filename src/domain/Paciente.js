@@ -5,12 +5,14 @@ import { PacienteMissingFieldsError } from "../errors/paciente.errors.js";
 class Paciente {
     constructor({
                     usuario,
+                    password,
                     dni,
                     nombre,
                     obraSocial = null, // Si no viene, por defecto es null.
                     plan = null
                 }) {
         this.usuario = usuario;
+        this.password = password;
         this.dni = dni;
         this.nombre = nombre;
         this.obraSocial = obraSocial;

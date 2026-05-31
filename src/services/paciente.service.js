@@ -87,6 +87,10 @@ class PacienteService {
             .then((paciente) => pacienteExists(dni, paciente));
     }
 
+    async getPacienteByUsuario(usuario) {
+        return await this.pacienteRepository.getPacienteByUsuario(usuario);
+    }
+
     static instance() {
         this._instance ||= new this();
         return this._instance;

@@ -11,4 +11,5 @@ export const medicoSchema = z.object({
     especialidades: z.array(z.string().regex(objectIdRegex, "Formato de ID de especialidad inválido")).optional(),
     practicas: z.array(z.string().regex(objectIdRegex, "Formato de ID de práctica inválido")).optional(),
     sedes: z.array(z.string().regex(objectIdRegex, "Formato de ID de sede inválido")).optional(),
+    password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres")
 });
