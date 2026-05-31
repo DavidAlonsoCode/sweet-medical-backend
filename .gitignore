@@ -144,3 +144,7 @@ api-docs/**/environments/*
 
 # ignorar .idea
 .idea/
+
+# de client
+client/node_modules
+client/.next

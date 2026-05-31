@@ -4,9 +4,11 @@ import turnoRouter from "./turno.router.js";
 import notificacionRouter from "./notificacion.router.js";
 import pacienteRouter from "./paciente.router.js";
 import maestrosRouter from "./maestros.router.js";
+import authRouter from "./auth.router.js";
 
 const router = express.Router();
 
+router.use("/auth", authRouter);
 router.use("/medicos", medicoRouter);
 router.use("/turnos", turnoRouter);
 router.use("/notificaciones", notificacionRouter);
