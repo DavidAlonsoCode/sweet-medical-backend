@@ -1,157 +1,134 @@
+import mongoose from 'mongoose';
+import MedicoModel from '../models/medico.model.js';
+import EspecialidadModel from '../models/especialidad.model.js';
+import PracticaModel from '../models/practica.model.js';
+import SedeModel from '../models/sede.model.js';
+import { FiltroInvalidoError } from '../errors/medico.errors.js'; // Ajustá la ruta
 
 class MedicoRepository {
+  constructor() { }
 
-    constructor() {
-        this.medicos = [
-            {
-                "id": "1",
-                "usuario": "fscarpa",
-                "matricula": "77001234",
-                "nombre": "Fede Scarpa",
-                "especialidades": [
-                    { "id": 1, "nombre": "Cardiología" },
-                    { "id": 2, "nombre": "Medicina Interna" }
-                ],
-                "practicas": [
-                    { "id": 101, "nombre": "Electrocardiograma" },
-                    { "id": 102, "nombre": "Ergometría" }
-                ],
-                "sedes": [
-                    { "id": "S1", "nombre": "Sanatorio Finochietto", "barrio": "Balvanera" }
-                ],
-                "disponibilidades": [
-                    { "dia": "Lunes", "inicio": "09:00", "fin": "13:00" },
-                    { "dia": "Miércoles", "inicio": "14:00", "fin": "18:00" }
-                ]
-            },
-            {
-                "id": "2",
-                "usuario": "lcesario",
-                "matricula": "77001237",
-                "nombre": "Leo Cesario",
-                "especialidades": [
-                    { "id": 3, "nombre": "Pediatría" }
-                ],
-                "practicas": [
-                    { "id": 201, "nombre": "Control Niño Sano" },
-                    { "id": 202, "nombre": "Apto Físico Escolar" }
-                ],
-                "sedes": [
-                    { "id": "S2", "nombre": "Hospital Italiano", "barrio": "Almagro" },
-                    { "id": "S3", "nombre": "Centro Diagnóstico Rossi", "barrio": "Belgrano" }
-                ],
-                "disponibilidades": [
-                    { "dia": "Martes", "inicio": "10:00", "fin": "16:00" },
-                    { "dia": "Jueves", "inicio": "10:00", "fin": "14:00" }
-                ]
-            },
-            {
-                "id": "3",
-                "usuario": "mfernandez",
-                "matricula": "123456",
-                "nombre": "Mateo Fernandez",
-                "especialidades": [
-                    { "id": 4, "nombre": "Oftalmologia" },
-                    { "id": 5, "nombre": "Otorrinolaringología" }
-                ],
-                "practicas": [],
-                "sedes": [
-                    { "id": "S2", "nombre": "Hospital Italiano", "barrio": "Almagro" },
-                ],
-                "disponibilidades": [
-                    { "dia": "Lunes", "inicio": "09:00", "fin": "18:00" },
-                    { "dia": "Martes", "inicio": "10:00", "fin": "14:00" },
-                    { "dia": "Viernes", "inicio": "10:00", "fin": "14:00" }
-                ]
-            }
+  async getAllMedicos(filtros = {}, page = 1, limit = 10) {
+    const skip = (page - 1) * limit;
 
-        ];
-        this.nextId = 3;
+    const query = { deleted: false };
+
+    for (const [key, value] of Object.entries(filtros)) {
+      if (key === 'page' || key === 'limit' || value === undefined || value === '') continue;
+
+      switch (key) {
+        case 'nombre':
+          query.nombre = { $regex: value, $options: 'i' };
+          break;
+
+        case 'especialidad':
+          query['especialidades.id'] = value;
+          break;
+        case 'practica':
+          query['practicas.id'] = value;
+          break;
+        case 'sede':
+          query['sedes.id'] = value;
+          break;
+
+        case 'matricula':
+        case 'usuario':
+        case '_id':
+          query[key] = value;
+          break;
+
+        case 'deleted':
+          query.deleted = value === 'true';
+          break;
+
+        default:
+          query[key] = value;
+          break;
+      }
     }
 
+    const [data, totalItems] = await Promise.all([
+      MedicoModel.find(query).skip(skip).limit(limit),
+      MedicoModel.countDocuments(query)
+    ]);
 
-    // C.reate
-    createMedico(payload) {
-        return new Promise((resolve) => {
-            asincronico(() => {
-                const newMedico = {
-                    id: String(++this.nextId),
-                    ...payload
-                };
+    return {
+      data,
+      meta: {
+        totalItems,
+        itemsPerPage: Number(limit),
+        currentPage: Number(page),
+        totalPages: Math.ceil(totalItems / limit)
+      }
+    };
+  }
 
-                this.medicos.push(newMedico);
-                resolve(newMedico); // Resolve the promise with the newly created doctor
-            });
-        });
-    }
+  async getMedicoByMatricula(matricula) {
+    return await MedicoModel.findOne({ matricula, deleted: false });
+  }
 
-    /* Todas estos metodos tienen "asincronico", funcion definida al final, a la cual se le pasa la arrow function por
-     * parametro, la cual luego es pasada como primer argumento de setTimeout... Y setTimeout la ejecuta luego de
-     * 500 milisegundos, simulando la latencia con la base de datos
-     */
-    // R.ead
-    getAllMedicos() { //aca está la verdadera logica para obtener los medicos
-        return new Promise((resolve) => { //devuelve una promesa porque el then la atrapa
-            asincronico(() => { //falta el caso de reject en todas las funciones
-                resolve(this.medicos);
-            });
-        });
-    }
+  async createMedico(medicoData) {
+    const [espDocs, pracDocs, sedeDocs] = await Promise.all([
+      EspecialidadModel.find({ _id: { $in: medicoData.especialidades } }),
+      PracticaModel.find({ _id: { $in: medicoData.practicas } }),
+      SedeModel.find({ _id: { $in: medicoData.sedes } })
+    ]);
 
-    getMedicoByMatricula(matricula) {
-        return new Promise((resolve) => {
-            asincronico(() => {
-                const foundMedico = this.medicos.find(medico => medico.matricula === matricula);
-                resolve(foundMedico); // Resolves with the object, or undefined if not found
-            });
-        });
-    }
+    const datosFinales = {
+      ...medicoData,
+      especialidades: espDocs.map(e => ({
+        id: e._id,
+        nombre: e.nombre,
+        duracionMinutos: e.duracionMinutos,
+        costo: e.costo
+      })),
+      practicas: pracDocs.map(p => ({
+        id: p._id,
+        nombre: p.nombre,
+        duracionMinutos: p.duracionMinutos,
+        costo: p.costo
+      })),
+      sedes: sedeDocs.map(s => ({ id: s._id, nombre: s.nombre }))
+    };
 
-    // U.pdate
-    updateMedicoByMatricula(matricula, payload) {
-        return new Promise((resolve) => {
-            asincronico(() => {
-                const medicoIndex = this.medicos.findIndex(medico => medico.matricula === matricula);
+    const nuevoMedico = new MedicoModel(datosFinales);
+    return await nuevoMedico.save();
+  }
 
-                if (medicoIndex === -1) {
-                    return resolve(null); // Resolve with null so the Service knows it wasn't found
-                }
+  async updateMedicoByMatricula(matricula, medicoUpdateData) {
+    return await MedicoModel.findOneAndUpdate(
+      { matricula, deleted: false },
+      medicoUpdateData,
+      { returnDocument: 'after' }
+    );
+  }
 
-                this.medicos[medicoIndex] = {
-                    ...this.medicos[medicoIndex],
-                    ...payload
-                };
+  async deleteMedicoByMatricula(matricula) {
+    // Borrado lógico
+    return await MedicoModel.findOneAndUpdate(
+      { matricula },
+      { deleted: true },
+      { returnDocument: 'after' }
+    );
+  }
 
-                resolve(this.medicos[medicoIndex]);
-            });
-        });
-    }
+  async getServicioPorId(tipo, id) {
+    const Modelo = tipo === "especialidad" ? EspecialidadModel : PracticaModel;
+    return await Modelo.findById(id);
+  }
+  async getNombreServicio(tipo, id) {
+    const Modelo = tipo === "especialidad" ? EspecialidadModel : PracticaModel;
+    const doc = await Modelo.findById(id);
+    if (!doc) return null;
+    return doc.nombre;
+  }
 
-    // D.elete
-    deleteMedicoByMatricula(matricula) {
-        return new Promise((resolve) => {
-            asincronico(() => {
-                const medicoIndex = this.medicos.findIndex(medico => medico.matricula === matricula);
+  static instance() {
+    this._instance ||= new this();
+    return this._instance;
+  }
 
-                if (medicoIndex === -1) {
-                    return resolve(null);
-                }
 
-                const deletedMedico = this.medicos.splice(medicoIndex, 1)[0];
-                resolve(deletedMedico);
-            });
-        });
-    }
-
-    static instance() {
-        this._instance ||= new this();
-
-        return this._instance;
-    }
-}
-
-function asincronico(callback) {
-    setTimeout(callback, 500);
 }
 
 export default MedicoRepository;
