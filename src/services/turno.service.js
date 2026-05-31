@@ -62,7 +62,13 @@ class TurnoService {
         .then(([paciente, medico]) => {
           // Validaciones
           this._validarRequisitosMedico(medico, turnoAProcesar);
-
+          console.log("Fecha turno:", turnoAProcesar.fechaHora);
+          console.log("Disponibilidades medico:", medico.disponibilidades);
+          console.log("Dia:", turnoAProcesar.fechaHora.getDay());
+          console.log(
+            "Hora:",
+            turnoAProcesar.fechaHora.toTimeString().substring(0, 5)
+          );
           return medicoAvailable(medico, turnoAProcesar.fechaHora)
             .then(() =>
               this.turnoRepository.getAllTurnos({
@@ -473,13 +479,32 @@ class TurnoService {
                         );
 
                         if (!estaOcupado && horaActual > new Date()) {
+                          const sedeSeleccionada = medico.sedes.length > 0 ? medico.sedes[0] : null;
+                          console.log({
+    medico: medico.matricula,
+    dispInicio: disp.inicio,
+    dispFin: disp.fin,
+    horaActual: horaActual.toString(),
+    horaMostrar: horaActual.toLocaleTimeString("es-AR", {
+        hour: "2-digit",
+        minute: "2-digit"
+    })
+});
+
+console.log(
+    "horaActual real:",
+    horaActual.getHours() + ":" + horaActual.getMinutes()
+);
                             turnosDisponibles.push({
                                 medico: medico.nombre,
                                 matricula: medico.matricula,
                                 especialidad: servicioBuscado ? servicioBuscado.nombre : "Consulta",
-                                sede: sede || (medico.sedes.length > 0 ? medico.sedes[0].nombre : "-"),
+                                sede: sedeSeleccionada ? sedeSeleccionada.nombre : "-",
+                                especialidadId: servicioBuscado?.id?.toString(),
+                                practicaId: practica ? servicioBuscado?.id?.toString() : null,
+                                sedeId: sedeSeleccionada?.id?.toString(),
                                 fecha: horaActual.toLocaleDateString("es-AR"),
-                                hora: horaActual.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" }),
+                                hora: horaActual.toLocaleTimeString("es-AR", {hour: "2-digit", minute: "2-digit"}),
                                 nivelCobertura: infoCobertura.nivelCobertura,
                                 costoEstimado: infoCobertura.montoAbonar,
                                 _fechaOriginal: new Date(horaActual),
