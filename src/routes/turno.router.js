@@ -16,7 +16,7 @@ router
   .get((req, res, next) => turnoController.getAllTurnos(req, res, next));
 
 router
-    .route("/disponibles/busqueda")
+    .route("/disponibles")
     .get((req, res, next) => turnoController.getTurnosDisponibles(req, res, next));
 
 router

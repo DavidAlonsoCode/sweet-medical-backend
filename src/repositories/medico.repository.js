@@ -67,33 +67,40 @@ class MedicoRepository {
     return await MedicoModel.findOne({ matricula, deleted: false });
   }
 
-  async createMedico(medicoData) {
-    const [espDocs, pracDocs, sedeDocs] = await Promise.all([
-      EspecialidadModel.find({ _id: { $in: medicoData.especialidades } }),
-      PracticaModel.find({ _id: { $in: medicoData.practicas } }),
-      SedeModel.find({ _id: { $in: medicoData.sedes } })
-    ]);
+    async createMedico(medicoData) {
+        const [espDocs, pracDocs, sedeDocs] = await Promise.all([
+            EspecialidadModel.find({ _id: { $in: medicoData.especialidades } }),
+            PracticaModel.find({ _id: { $in: medicoData.practicas } }),
+            SedeModel.find({ _id: { $in: medicoData.sedes } })
+        ]);
 
-    const datosFinales = {
-      ...medicoData,
-      especialidades: espDocs.map(e => ({
-        id: e._id,
-        nombre: e.nombre,
-        duracionMinutos: e.duracionMinutos,
-        costo: e.costo
-      })),
-      practicas: pracDocs.map(p => ({
-        id: p._id,
-        nombre: p.nombre,
-        duracionMinutos: p.duracionMinutos,
-        costo: p.costo
-      })),
-      sedes: sedeDocs.map(s => ({ id: s._id, nombre: s.nombre }))
-    };
+        const datosFinales = {
+            ...medicoData,
+            especialidades: espDocs.map(e => ({
+                id: e._id,
+                nombre: e.nombre,
+                duracionMinutos: e.duracionMinutos,
+                costo: e.costo
+            })),
+            practicas: pracDocs.map(p => ({
+                id: p._id,
+                nombre: p.nombre,
+                duracionMinutos: p.duracionMinutos,
+                costo: p.costo
+            })),
+            sedes: sedeDocs.map(s => ({ id: s._id, nombre: s.nombre }))
+        };
 
-    const nuevoMedico = new MedicoModel(datosFinales);
-    return await nuevoMedico.save();
-  }
+        // Hacemos el upsert: si la matrícula existe (incluso borrada lógicamente),
+        // lo actualiza y lo vuelve a "activar" (deleted: false). Si no, lo crea.
+        const medicoGuardado = await MedicoModel.findOneAndUpdate(
+            { matricula: medicoData.matricula },
+            { $set: { ...datosFinales, deleted: false } },
+            { returnDocument: 'after', upsert: true, runValidators: true }
+        );
+
+        return medicoGuardado;
+    }
 
   async updateMedicoByMatricula(matricula, medicoUpdateData) {
     return await MedicoModel.findOneAndUpdate(

@@ -6,58 +6,50 @@ import SedeModel from '../models/sede.model.js';
 class TurnoRepository {
   constructor() { }
 
-  async getAllTurnos(filtros = {}, page = 1, limit = 10) {
-    const skip = (page - 1) * limit;
+    async getAllTurnos(filtros = {}, page = 1, limit = 10) {
+        const skip = (page - 1) * limit;
+        const query = {};
 
-    const query = filtros.estado ? {} : { estado: { $ne: 'CANCELADO' } };
+        //  Manejo seguro del estado (excluir cancelados por defecto si no se especifica)
+        if (filtros.estado) {
+            query.estado = filtros.estado;
+        } else {
+            query.estado = { $ne: 'CANCELADO' };
+        }
 
-    for (const [key, value] of Object.entries(filtros)) {
-      if (key === 'page' || key === 'limit' || value === undefined || value === '') continue;
+        //  Control estricto del rango de fechas
+        if (filtros.fechaDesde || filtros.fechaHasta) {
+            query.fechaHora = {};
+            if (filtros.fechaDesde) query.fechaHora.$gte = new Date(filtros.fechaDesde);
+            if (filtros.fechaHasta) query.fechaHora.$lte = new Date(filtros.fechaHasta);
+        }
 
-      switch (key) {
-        case 'fechaDesde':
-          query.fechaHora = { ...query.fechaHora, $gte: new Date(value) };
-          break;
-        case 'fechaHasta':
-          query.fechaHora = { ...query.fechaHora, $lte: new Date(value) };
-          break;
+        //  Mapeo seguro de campos relacionales del subdocumento desnormalizado
+        if (filtros.practica) query['practica.id'] = filtros.practica;
+        if (filtros.especialidad) query['especialidad.id'] = filtros.especialidad;
+        if (filtros.sede) query['sede.id'] = filtros.sede;
 
-        case 'practica':
-        case 'especialidad':
-        case 'sede':
-          query[`${key}.id`] = value;
-          break;
+        //  Mapeo de identificadores directos
+        if (filtros.pacienteDni) query.pacienteDni = filtros.pacienteDni;
+        if (filtros.medicoMatricula) query.medicoMatricula = filtros.medicoMatricula;
+        if (filtros._id) query._id = filtros._id;
 
-        case 'pacienteDni':
-        case 'medicoMatricula':
-        case 'estado':
-        case '_id':
-          query[key] = value;
-          break;
+        //  Ejecución en paralelo con paginación limpia
+        const [data, totalItems] = await Promise.all([
+            TurnoModel.find(query).skip(skip).limit(limit),
+            TurnoModel.countDocuments(query)
+        ]);
 
-        default:
-          query[key] = value;
-          break;
-      }
+        return {
+            data,
+            meta: {
+                totalItems,
+                itemsPerPage: Number(limit),
+                currentPage: Number(page),
+                totalPages: Math.ceil(totalItems / limit)
+            }
+        };
     }
-
-    // 3. Ejecución en paralelo con paginación
-    const [data, totalItems] = await Promise.all([
-      TurnoModel.find(query).skip(skip).limit(limit),
-      TurnoModel.countDocuments(query)
-    ]);
-
-    // 4. Respuesta estructurada
-    return {
-      data,
-      meta: {
-        totalItems,
-        itemsPerPage: Number(limit),
-        currentPage: Number(page),
-        totalPages: Math.ceil(totalItems / limit)
-      }
-    };
-  }
 
   async getTurnoById(id) {
     // Un turno cancelado no debería recuperarse por ID en flujo normal
