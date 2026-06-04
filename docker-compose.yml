@@ -42,5 +42,3 @@ services:
 
 volumes:
   mongo_data:
-
-version: '3.8'
