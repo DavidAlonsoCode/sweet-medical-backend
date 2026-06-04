@@ -122,24 +122,30 @@ class Medico {
   estaDisponible(fechaHoraInicio) {
     const diaSemana = diasSemana[fechaHoraInicio.getDay()];
 
-    // Calculamos el fin del turno sumando la duración en milisegundos (minutos * 60000)
     const duracionMinutos = this.calcularDuracionTurno();
-    const fechaHoraFin = new Date(fechaHoraInicio.getTime() + duracionMinutos * 60000);
+    const fechaHoraFin = new Date(
+      fechaHoraInicio.getTime() + duracionMinutos * 60000
+    );
 
-    const horaInicioTurno = fechaHoraInicio.toTimeString().substring(0, 5); // "HH:mm"+
-    const horaFinTurno = fechaHoraFin.toTimeString().substring(0, 5);       // "HH:mm"
+    const horaInicioTurno = fechaHoraInicio.toTimeString().substring(0, 5);
+    const horaFinTurno = fechaHoraFin.toTimeString().substring(0, 5);
 
-    // Para validar alta de turno
+    console.log("VALIDANDO DISPONIBILIDAD");
+    console.log("diaSemana:", diaSemana);
+    console.log("horaInicioTurno:", horaInicioTurno);
+    console.log("horaFinTurno:", horaFinTurno);
+    console.log("disponibilidades:", this.disponibilidades);
+
     return this.disponibilidades.some((disp) => {
-      // El turno debe iniciar igual o después de que arranca la disponibilidad
-      // Y debe terminar igual o antes de que termine la disponibilidad
-      return (
-        disp.dia === diaSemana &&
-        horaInicioTurno >= disp.inicio &&
-        horaFinTurno <= disp.fin
-      );
+        console.log("comparando contra:", disp);
+
+        return (
+            disp.dia === diaSemana &&
+            horaInicioTurno >= disp.inicio &&
+            horaFinTurno <= disp.fin
+        );
     });
-  }
+}
 
 
   agregarServicio(tipo, servicio) {
