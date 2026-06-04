@@ -145,36 +145,37 @@ class TurnoService {
     );
   }
 
-  _validarRequisitosMedico(medico, turno) {
-    const trabajaSede = medico.sedes?.some((s) => {
-      // sacamos el ObjectId de la propiedad correcta, se podria usar lean() en repository al traer medico
-      const sedePlana = s.toObject ? s.toObject() : s;
-      const idSede = sedePlana.id;
+    _validarRequisitosMedico(medico, turno) {
+        const trabajaSede = medico.sedes?.some((s) => {
+            const sedePlana = s.toObject ? s.toObject() : s;
+            const idSede = sedePlana.id;
+            return idSede && idSede.toString() === turno.sede;
+        });
 
-      // Validamos que exista y lo comparamos
-      return idSede && idSede.toString() === turno.sede;
-    });
+        if (!trabajaSede)
+            throw new MedicoNoBrindaServicioError(medico.matricula, turno.sede);
 
-    if (!trabajaSede)
-      throw new MedicoNoBrindaServicioError(medico.matricula, turno.sede);
+        // Validación de práctica (si el turno es para una práctica)
+        if (turno.practica) {
+            const tienePrac = medico.practicas?.some(
+                (p) => p.id.toString() === turno.practica,
+            );
+            if (!tienePrac)
+                throw new MedicoNoBrindaServicioError(medico.matricula, turno.practica);
+        }
 
-    if (turno.practica) {
-      const tienePrac = medico.practicas?.some(
-        (p) => p.id.toString() === turno.practica,
-      );
-      if (!tienePrac)
-        throw new MedicoNoBrindaServicioError(medico.matricula, turno.practica);
+        // Validación de especialidad (si el turno es para una especialidad)
+        if (turno.especialidad) {
+            const tieneEsp = medico.especialidades?.some(
+                (e) => e.id.toString() === turno.especialidad,
+            );
+            if (!tieneEsp)
+                throw new MedicoNoBrindaServicioError(
+                    medico.matricula,
+                    turno.especialidad,
+                );
+        }
     }
-
-    const tieneEsp = medico.especialidades?.some(
-      (e) => e.id.toString() === turno.especialidad,
-    );
-    if (!tieneEsp)
-      throw new MedicoNoBrindaServicioError(
-        medico.matricula,
-        turno.especialidad,
-      );
-  }
 
   getTurnos(page, limit, filtros) {
     return this.turnoRepository
