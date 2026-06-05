@@ -9,7 +9,7 @@ class TurnoError extends Error {
 class TurnoMissingFieldsError extends TurnoError {
   constructor(turnoData) {
     super(
-      `Faltan campos obligatorios para crear el turno. Datos recibidos: ${JSON.stringify(turnoData)}`,
+      `Faltan campos obligatorios para crear o modificar el turno. Datos recibidos: ${JSON.stringify(turnoData)}`,
     );
   }
 }
