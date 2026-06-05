@@ -115,3 +115,4 @@ export const turnoUpdateSchema = z
         }
     });
 
+export const turnoCambioSchema = turnoUpdateSchema;
