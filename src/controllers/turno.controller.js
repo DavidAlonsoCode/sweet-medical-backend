@@ -1,7 +1,6 @@
 import TurnoService from "../services/turno.service.js";
 import { AccessDeniedByIDTurno} from "../errors/auth.errors.js";
 import { TurnoMissingFieldsError} from "../errors/turno.errors.js";
-import {Timeout as promises} from "mongodb/src";
 
 class TurnoController {
     constructor({ turnoService = TurnoService.instance() } = {}) {

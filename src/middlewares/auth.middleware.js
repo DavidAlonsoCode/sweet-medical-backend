@@ -14,7 +14,8 @@ export const verifyUserToken = (req, res, next) => {
         const token = authHeader.split(" ")[1];
 
         // Verificamos que el token sea válido y no haya sido alterado (la misma que en auth.service)
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        const secret = process.env.JWT_SECRET || "clave_secreta_para_desarrollo";
+        const decoded = jwt.verify(token, secret);
 
         // Guardamos los datos decodificados en la request para todos los controllers
         req.user = decoded;
