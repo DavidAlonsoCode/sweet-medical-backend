@@ -12,7 +12,9 @@ class TurnoRepository {
 
         //  Manejo seguro del estado (excluir cancelados por defecto si no se especifica)
         if (filtros.estado) {
-            query.estado = filtros.estado;
+            if (filtros.estado !== 'TODOS') {
+                query.estado = filtros.estado;
+            }
         } else {
             query.estado = { $ne: 'CANCELADO' };
         }

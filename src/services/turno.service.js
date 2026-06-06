@@ -314,7 +314,7 @@ class TurnoService {
       .then((turnoActualizado) => turnoActualizado.id);
   }
 
-  cambiarHorarioTurno(id, nuevaFecha, nuevaHora) {
+  cambiarHorarioTurno(id, nuevaFecha, nuevaHora, rol) {
     const [day, month, year] = nuevaFecha.split("-").map(Number);
     const [hours, minutes] = nuevaHora.split(":").map(Number);
     const nuevaFechaHoraTurno = new Date(year, month - 1, day, hours, minutes);
@@ -366,34 +366,47 @@ class TurnoService {
       })
       .then(() => {
         // Si pasamos todas las validaciones, actualizamos el turno
-        return this.turnoRepository.updateTurnoById(id, {
+        const updateData = {
           fechaHora: nuevaFechaHoraTurno,
-        });
+        };
+
+        if (rol === "PACIENTE") {
+          updateData.estado = "RESERVADO";
+        } else if (rol === "MEDICO") {
+          updateData.estado = "CONFIRMADO";
+        }
+
+        return this.turnoRepository.updateTurnoById(id, updateData);
       })
       .then((turnoActualizado) => {
+        const fechaFormateada = turnoActualizado.fechaHora.toLocaleDateString("es-AR");
+        const horaFormateada = turnoActualizado.fechaHora.toLocaleTimeString("es-AR", {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+
+        let msgMedico = `El turno fue reprogramado para el ${fechaFormateada} a las ${horaFormateada}.`;
+        let msgPaciente = `Tu turno fue reprogramado para el ${fechaFormateada} a las ${horaFormateada}.`;
+
+        if (rol === "PACIENTE") {
+          msgMedico = `El paciente reprogramó su turno para el ${fechaFormateada} a las ${horaFormateada}. Requiere confirmación.`;
+          msgPaciente = `Reprogramaste tu turno para el ${fechaFormateada} a las ${horaFormateada}. Queda a la espera de confirmación del médico.`;
+        } else if (rol === "MEDICO") {
+          msgMedico = `Reprogramaste el turno del paciente para el ${fechaFormateada} a las ${horaFormateada}.`;
+          msgPaciente = `El médico reprogramó tu turno para el ${fechaFormateada} a las ${horaFormateada}.`;
+        }
+
         return Promise.all([
           this.notificacionService.createNotificacion({
             destinatario: turnoActualizado.medicoMatricula,
             remitente: "sistema",
-            mensaje: `El turno fue reprogramado para el ${turnoActualizado.fechaHora.toLocaleDateString("es-AR")} a las ${turnoActualizado.fechaHora.toLocaleTimeString(
-              "es-AR",
-              {
-                hour: "2-digit",
-                minute: "2-digit",
-              },
-            )}.`,
+            mensaje: msgMedico,
           }),
 
           this.notificacionService.createNotificacion({
             destinatario: turnoActualizado.pacienteDni,
             remitente: "sistema",
-            mensaje: `Tu turno fue reprogramado para el ${turnoActualizado.fechaHora.toLocaleDateString("es-AR")} a las ${turnoActualizado.fechaHora.toLocaleTimeString(
-              "es-AR",
-              {
-                hour: "2-digit",
-                minute: "2-digit",
-              },
-            )}.`,
+            mensaje: msgPaciente,
           }),
         ]).then(() => {
           cancelarRecordatorioTurno(turnoActualizado.id); // Eliminamos la alarma vieja

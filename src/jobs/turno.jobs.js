@@ -13,7 +13,7 @@ export const programarRecordatorioTurno = (turno) => {
   // Calculamos exactamente 24 horas antes del inicio del turno
   // const fechaRecordatorio = new Date(turno.fechaHora.getTime() - 24 * 60 * 60 * 1000);
   // Test: Disparar notificación exactamente 10 segundos después de crearlo
-  const fechaRecordatorio = new Date(Date.now() + 10 * 1000);
+  const fechaRecordatorio = new Date(Date.now() + 100 * 1000);
 
   // Si la fecha calculada ya pasó (ej: reservó un turno para hoy mismo), no programamos nada diferido
   if (fechaRecordatorio < new Date()) {
