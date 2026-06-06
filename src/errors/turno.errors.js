@@ -78,7 +78,7 @@ class TurnoDuplicatedError extends TurnoError {
 class TurnoEnFuturoError extends TurnoError {
   constructor(id, fechaHora) {
     super(
-      `El turno con ID ${id} programado para el ${fechaHora.toLocaleString()} no puede marcarse como realizado porque aún no ha ocurrido.`,
+      `El turno programado para el ${fechaHora.toLocaleString()} no puede marcarse como realizado porque aún no ha ocurrido.`,
       400
     );
   }
