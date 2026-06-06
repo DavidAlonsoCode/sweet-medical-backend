@@ -94,10 +94,13 @@ class AuthService {
                     minute: "2-digit"
                 });
 
+                const medico = await this.medicoService.getMedicoByMatricula(turno.medicoMatricula).catch(() => null);
+                const nombreMedico = medico ? medico.nombre : turno.medicoMatricula;
+
                 await this.notificacionService.createNotificacion({
                     destinatario: pacienteDni,
                     remitente: "sistema",
-                    mensaje: `Recordatorio de inicio de sesión: Mañana tienes un turno programado a las ${horaFormateada} hs.`
+                    mensaje: `Recordatorio de inicio de sesión: Mañana tienes un turno programado a las ${horaFormateada} hs con el/la Dr/a. ${nombreMedico}.`
                 });
             }
         } catch (error) {

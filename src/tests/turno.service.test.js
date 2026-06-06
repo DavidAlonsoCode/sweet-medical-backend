@@ -17,9 +17,12 @@ describe("TurnoService UNIT", () => {
             updateTurnoById: jest.fn(),
             deleteTurnoById: jest.fn(),
         };
-        medicoService = { getMedicoByMatricula: jest.fn(), getMedicos: jest.fn() };
-        pacienteService = { getPacienteByDni: jest.fn() };
-        notificacionService = { createNotificacion: jest.fn() };
+        medicoService = { 
+            getMedicoByMatricula: jest.fn().mockResolvedValue(null), 
+            getMedicos: jest.fn().mockResolvedValue({ data: [] }) 
+        };
+        pacienteService = { getPacienteByDni: jest.fn().mockResolvedValue(null) };
+        notificacionService = { createNotificacion: jest.fn().mockResolvedValue(true) };
 
         turnoService = new TurnoService({
             turnoRepository,

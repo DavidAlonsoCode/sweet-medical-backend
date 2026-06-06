@@ -225,18 +225,20 @@ class TurnoService {
           minute: "2-digit",
         });
 
-        // Notificar al paciente
-        return this.notificacionService
-          .createNotificacion({
-            destinatario: turnoActualizado.pacienteDni,
-
-            remitente: "sistema",
-
-            mensaje:
-              `Su turno para la fecha ${fechaFormateada} ` +
-              `ha sido confirmado.`,
+        // Buscar médico para poner su nombre en la notificación
+        return this.medicoService
+          .getMedicoByMatricula(turnoActualizado.medicoMatricula)
+          .catch(() => null)
+          .then((medico) => {
+            const nombreMedico = medico ? medico.nombre : turnoActualizado.medicoMatricula;
+            
+            // Notificar al paciente
+            return this.notificacionService.createNotificacion({
+              destinatario: turnoActualizado.pacienteDni,
+              remitente: "sistema",
+              mensaje: `Su turno con el/la Dr/a. ${nombreMedico} para la fecha ${fechaFormateada} ha sido confirmado.`,
+            });
           })
-
           .then(() => turnoActualizado.id);
       });
   }
@@ -265,31 +267,36 @@ class TurnoService {
           minute: "2-digit",
         });
 
+        // Buscar paciente y médico para poner sus nombres en las notificaciones
         return Promise.all([
-          // Notificar al médico
-          this.notificacionService.createNotificacion({
-            destinatario: canceledTurno.medicoMatricula,
+          this.pacienteService.getPacienteByDni(canceledTurno.pacienteDni).catch(() => null),
+          this.medicoService.getMedicoByMatricula(canceledTurno.medicoMatricula).catch(() => null)
+        ]).then(([paciente, medico]) => {
+          const nombrePaciente = paciente ? paciente.nombre : `DNI ${canceledTurno.pacienteDni}`;
+          const nombreMedico = medico ? medico.nombre : canceledTurno.medicoMatricula;
 
-            remitente: "sistema",
+          return Promise.all([
+            // Notificar al médico
+            this.notificacionService.createNotificacion({
+              destinatario: canceledTurno.medicoMatricula,
+              remitente: "sistema",
+              mensaje:
+                `El turno del/la paciente ${nombrePaciente} ` +
+                `asignado para la fecha ${fechaFormateada} ` +
+                `ha sido cancelado.`,
+            }),
 
-            mensaje:
-              `El turno del paciente con DNI ${canceledTurno.pacienteDni} ` +
-              `asignado para la fecha ${fechaFormateada} ` +
-              `ha sido cancelado.`,
-          }),
-
-          // Notificar al paciente
-          this.notificacionService.createNotificacion({
-            destinatario: canceledTurno.pacienteDni,
-
-            remitente: "sistema",
-
-            mensaje:
-              `Su turno con el médico ${canceledTurno.medicoMatricula} ` +
-              `asignado para la fecha ${fechaFormateada} ` +
-              `ha sido cancelado.`,
-          }),
-        ]).then(() => {
+            // Notificar al paciente
+            this.notificacionService.createNotificacion({
+              destinatario: canceledTurno.pacienteDni,
+              remitente: "sistema",
+              mensaje:
+                `Su turno con el/la Dr/a. ${nombreMedico} ` +
+                `asignado para la fecha ${fechaFormateada} ` +
+                `ha sido cancelado.`,
+            }),
+          ]);
+        }).then(() => {
           cancelarRecordatorioTurno(canceledTurno.id);
           return canceledTurno.id;
         });
@@ -385,30 +392,39 @@ class TurnoService {
           minute: "2-digit",
         });
 
-        let msgMedico = `El turno fue reprogramado para el ${fechaFormateada} a las ${horaFormateada}.`;
-        let msgPaciente = `Tu turno fue reprogramado para el ${fechaFormateada} a las ${horaFormateada}.`;
-
-        if (rol === "PACIENTE") {
-          msgMedico = `El paciente reprogramó su turno para el ${fechaFormateada} a las ${horaFormateada}. Requiere confirmación.`;
-          msgPaciente = `Reprogramaste tu turno para el ${fechaFormateada} a las ${horaFormateada}. Queda a la espera de confirmación del médico.`;
-        } else if (rol === "MEDICO") {
-          msgMedico = `Reprogramaste el turno del paciente para el ${fechaFormateada} a las ${horaFormateada}.`;
-          msgPaciente = `El médico reprogramó tu turno para el ${fechaFormateada} a las ${horaFormateada}.`;
-        }
-
+        // Buscar paciente y médico para poner sus nombres en las notificaciones
         return Promise.all([
-          this.notificacionService.createNotificacion({
-            destinatario: turnoActualizado.medicoMatricula,
-            remitente: "sistema",
-            mensaje: msgMedico,
-          }),
+          this.pacienteService.getPacienteByDni(turnoActualizado.pacienteDni).catch(() => null),
+          this.medicoService.getMedicoByMatricula(turnoActualizado.medicoMatricula).catch(() => null)
+        ]).then(([paciente, medico]) => {
+          const nombrePaciente = paciente ? paciente.nombre : `DNI ${turnoActualizado.pacienteDni}`;
+          const nombreMedico = medico ? medico.nombre : turnoActualizado.medicoMatricula;
 
-          this.notificacionService.createNotificacion({
-            destinatario: turnoActualizado.pacienteDni,
-            remitente: "sistema",
-            mensaje: msgPaciente,
-          }),
-        ]).then(() => {
+          let msgMedico = `El turno de ${nombrePaciente} fue reprogramado para el ${fechaFormateada} a las ${horaFormateada}.`;
+          let msgPaciente = `Tu turno con el/la Dr/a. ${nombreMedico} fue reprogramado para el ${fechaFormateada} a las ${horaFormateada}.`;
+
+          if (rol === "PACIENTE") {
+            msgMedico = `El/la paciente ${nombrePaciente} reprogramó su turno para el ${fechaFormateada} a las ${horaFormateada}. Requiere confirmación.`;
+            msgPaciente = `Reprogramaste tu turno con el/la Dr/a. ${nombreMedico} para el ${fechaFormateada} a las ${horaFormateada}. Queda a la espera de confirmación.`;
+          } else if (rol === "MEDICO") {
+            msgMedico = `Reprogramaste el turno de ${nombrePaciente} para el ${fechaFormateada} a las ${horaFormateada}.`;
+            msgPaciente = `El/la Dr/a. ${nombreMedico} reprogramó tu turno para el ${fechaFormateada} a las ${horaFormateada}.`;
+          }
+
+          return Promise.all([
+            this.notificacionService.createNotificacion({
+              destinatario: turnoActualizado.medicoMatricula,
+              remitente: "sistema",
+              mensaje: msgMedico,
+            }),
+
+            this.notificacionService.createNotificacion({
+              destinatario: turnoActualizado.pacienteDni,
+              remitente: "sistema",
+              mensaje: msgPaciente,
+            }),
+          ]);
+        }).then(() => {
           cancelarRecordatorioTurno(turnoActualizado.id); // Eliminamos la alarma vieja
           programarRecordatorioTurno(turnoActualizado); // Seteamos la alarma nueva
           return turnoActualizado.id;
