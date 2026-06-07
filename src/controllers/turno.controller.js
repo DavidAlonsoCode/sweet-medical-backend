@@ -34,9 +34,9 @@ class TurnoController {
         // Separamos page y limit del resto de los filtros
         const { page: p, limit: l, ...filtros } = req.query;
 
-        // Si no es paciente, no puede hacer nada
-        if (req.user?.rol !== "PACIENTE") {
-          return next(new Unauthorized());
+        // Si es medico, obligamos a que solo traiga su propia info
+        if (req.user?.rol === "MEDICO" && filtros.medicoMatricula !== req.user.identificador) {
+          return next(new AccessDeniedByIDTurno(filtros.medicoMatricula));
         }
         // Si es paciente, obligamos a que solo traiga su propia info
         if (req.user?.rol === "PACIENTE" && filtros.pacienteDni !== req.user.identificador) {
@@ -131,8 +131,9 @@ class TurnoController {
                 // Un paciente/medico solo puede modificar su propio turno
                 if (req.user?.rol === "PACIENTE" && turno.pacienteDni !== req.user.identificador) {
                     throw new AccessDeniedByIDTurno(id);
-                } else if (req.user?.rol === "MEDICO" && turno.medicoMatricula !== req.user.identificador) {
-                    throw new AccessDeniedByIDTurno(id);
+                }
+                if (req.user?.rol === "MEDICO" && turno.medicoMatricula !== req.user.identificador) {
+                  throw new AccessDeniedByIDTurno(id);
                 }
 
                 // Si mandan estado CONFIRMADO
