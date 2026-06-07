@@ -13,7 +13,7 @@ const router = express.Router();
 
 router
   .route("/")
-  .get(verifyUserToken, (req, res, next) => medicoController.getMedicos(req, res, next))
+  .get((req, res, next) => medicoController.getMedicos(req, res, next))
   .post(validateMedicoSchemaMiddleware(medicoSchema), (req, res, next) =>
       medicoController.createMedico(req, res, next));
 
@@ -31,7 +31,7 @@ router
 
 router
   .route("/:matricula/disponibilidades")
-  .get(verifyUserToken, (req, res, next) => medicoController.getDisponibilidades(req, res, next))
+  .get((req, res, next) => medicoController.getDisponibilidades(req, res, next))
   .post(verifyUserToken, (req, res, next) => medicoController.addDisponibilidad(req, res, next));
 
 router

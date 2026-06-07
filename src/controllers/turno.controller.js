@@ -1,5 +1,10 @@
 import TurnoService from "../services/turno.service.js";
-import { AccessDeniedByIDTurno, Unauthorized } from "../errors/auth.errors.js";
+import {
+  AccessDeniedByIDTurno,
+  AccessDeniedByIDPaciente,
+  Unauthorized,
+  AccessDeniedByIDMedico
+} from "../errors/auth.errors.js";
 import { TurnoMissingFieldsError} from "../errors/turno.errors.js";
 
 class TurnoController {
@@ -8,6 +13,14 @@ class TurnoController {
     }
 
     createTurno(req, res, next) {
+        // Validamos que si el usuario logueado es un PACIENTE, el DNI enviado en el body coincida con el suyo
+        if (req.user?.rol === "PACIENTE" && req.body.pacienteDni !== req.user.identificador) {
+          return next(new Unauthorized());
+        }
+        if (req.user?.rol === "MEDICO" && req.body.medicoMatricula !== req.user.identificador) {
+          return next(new Unauthorized());
+        }
+
         return this.turnoService
             .createTurno(req.body)
             .then((id) => res.status(201).json({ id }))
@@ -67,10 +80,9 @@ class TurnoController {
                 throw new AccessDeniedByIDTurno(req.params.id);
               }
               // si esta ok, devolvemos el id del turno
-              return turno.id;
+              return this.turnoService.cancelTurno(req.params.id);
             })
-            .cancelTurno(id)
-            .then(() => res.status(200).json({ message: `Turno con ID ${id} cancelado exitosamente.` }))
+            .then(() => res.status(200).json({ message: `Turno con ID ${req.params.id} cancelado exitosamente.` }))
             .catch(next);
     }
     /*
@@ -102,15 +114,6 @@ class TurnoController {
     }
 
     getTurnosDisponibles(req, res, next) {
-        // Si no es paciente, no puede hacer nada
-        if (req.user?.rol !== "PACIENTE") {
-          return next(new Unauthorized());
-        }
-        // Si es paciente, obligamos a que solo traiga turnos de si mismo
-        if (req.user?.rol === "PACIENTE" && req.query.pacienteDni !== req.user.identificador) {
-          return next(new AccessDeniedByIDTurno(req.query.pacienteDni));
-        }
-
         return this.turnoService
             .buscarTurnosDisponibles(req.query)
             .then((turnos) => res.status(200).json(turnos))

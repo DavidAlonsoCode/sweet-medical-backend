@@ -16,15 +16,6 @@ class MedicoController {
   getMedicos(req, res, next) {
     const filtros = { ...req.query };
 
-    // Si no es medico, no puede hacer nada
-    if (req.user?.rol !== "MEDICO") {
-      return next(new Unauthorized());
-    }
-    // Si es medico, obligamos a que solo traiga su propia info
-    if (req.user?.rol === "MEDICO" && filtros.matricula !== req.user.identificador) {
-      return next(new AccessDeniedByIDMedico(filtros.matricula));
-    }
-
     return this.medicoService
       .getMedicos(filtros) //Especialidad(str), Práctica(str)
       .then((medicos) => res.status(200).json(medicos))
@@ -72,15 +63,6 @@ class MedicoController {
 
 
   getDisponibilidades(req, res, next) {
-    // Si no es medico, no puede hacer nada
-    if (req.user?.rol !== "MEDICO") {
-      return next(new Unauthorized());
-    }
-    // Si es medico, obligamos a que solo se traiga sus disponibilidades
-    if (req.user?.rol === "MEDICO" && req.params.matricula !== req.user.identificador) {
-      return next(new AccessDeniedByIDMedico(req.params.matricula));
-    }
-
     return this.medicoService.getDisponibilidadesByMatricula(req.params.matricula)
       .then((disponibilidades) => res.status(200).json(disponibilidades))
       .catch(next);
