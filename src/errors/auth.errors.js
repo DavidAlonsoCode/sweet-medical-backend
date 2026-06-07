@@ -20,19 +20,25 @@ class AccessDeniedByToken extends AuthError {
 
 class AccessDeniedByIDTurno extends AuthError {
     constructor(idTurno) {
-        super(401, `Acceso denegado. No tiene permiso para ver el turno ${idTurno}.`);
+        super(401, `Acceso denegado. No tiene permiso para ver o modificar el turno ${idTurno}.`);
     }
 }
 
 class AccessDeniedByIDMedico extends AuthError {
   constructor(matriculaMedico) {
-    super(401, `Acceso denegado. No tiene permiso para modificar los datos del medico ${matriculaMedico}.`);
+    super(401, `Acceso denegado. No tiene permiso para ver o modificar los datos del medico ${matriculaMedico}.`);
   }
 }
 
 class AccessDeniedByIDPaciente extends AuthError {
   constructor(pacienteDni) {
-    super(401, `Acceso denegado. No tiene permiso para modificar los datos del medico ${pacienteDni}.`);
+    super(401, `Acceso denegado. No tiene permiso para ver o modificar los datos del medico ${pacienteDni}.`);
+  }
+}
+
+class AccessDeniedByNotificacion extends AuthError {
+  constructor() {
+    super(401, `Acceso denegado. No tiene permiso para ver o modificar los datos de la notificacion.`);
   }
 }
 
@@ -49,5 +55,6 @@ export {
   AccessDeniedByIDTurno,
   Unauthorized,
   AccessDeniedByIDMedico,
-  AccessDeniedByIDPaciente
+  AccessDeniedByIDPaciente,
+  AccessDeniedByNotificacion
 };
