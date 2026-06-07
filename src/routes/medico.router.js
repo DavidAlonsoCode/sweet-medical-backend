@@ -11,12 +11,15 @@ const turnoController = TurnoController.instance();
 
 const router = express.Router();
 
+// getMedicos no se verifica por ahora: debe ser publica para la busqueda de turnos
+// createMedico no se verifica por ahora: debe ser privado para algun admin
 router
   .route("/")
   .get((req, res, next) => medicoController.getMedicos(req, res, next))
   .post(validateMedicoSchemaMiddleware(medicoSchema), (req, res, next) =>
       medicoController.createMedico(req, res, next));
 
+// deleteMedico no se verifica por ahora: debe ser privado para algun admin
 router
   .route("/:matricula")
   .get(verifyUserToken, (req, res, next) =>
@@ -29,6 +32,7 @@ router
     medicoController.deleteMedicoByMatricula(req, res, next),
   );
 
+// getDisponibilidades no se verifica por ahora: debe ser publica para la busqueda de turnos
 router
   .route("/:matricula/disponibilidades")
   .get((req, res, next) => medicoController.getDisponibilidades(req, res, next))

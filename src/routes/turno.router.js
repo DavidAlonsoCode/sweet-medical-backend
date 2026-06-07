@@ -16,6 +16,7 @@ router
   )
   .get(verifyUserToken, (req, res, next) => turnoController.getAllTurnos(req, res, next));
 
+// getTurnosDisponibles no se verifica: es publica para la busqueda de turnos
 router
   .route("/disponibles")
   .get((req, res, next) => turnoController.getTurnosDisponibles(req, res, next));

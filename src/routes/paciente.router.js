@@ -7,17 +7,19 @@ import { verifyUserToken } from "../middlewares/auth.middleware.js";
 const pacienteController = PacienteController.instance();
 const router = express.Router();
 
+// createPaciente no se verifica por ahora: debe ser privado/publico segun el sign up
 router
     .route("/")
     .get(verifyUserToken, (req, res, next) => pacienteController.getPacientes(req, res, next))
     // Le mandamos el schema estricto al crear
-    .post(validatePacienteSchemaMiddleware(pacienteSchema), verifyUserToken, (req, res, next) => pacienteController.createPaciente(req, res, next));
+    .post(validatePacienteSchemaMiddleware(pacienteSchema), (req, res, next) => pacienteController.createPaciente(req, res, next));
 
+// deletePaciente no se verifica por ahora: debe ser privado para algun admin
 router
     .route("/:dni")
     .get(verifyUserToken, (req, res, next) => pacienteController.getPacienteByDni(req, res, next))
     // Le mandamos el schema opcional al actualizar
-    .put(validatePacienteSchemaMiddleware(pacienteUpdateSchema), verifyUserToken, (req, res, next) => pacienteController.updatePacienteByDni(req, res, next))
+    .put(verifyUserToken, validatePacienteSchemaMiddleware(pacienteUpdateSchema), (req, res, next) => pacienteController.updatePacienteByDni(req, res, next))
     .delete((req, res, next) => pacienteController.deletePacienteByDni(req, res, next));
 
 export default router;

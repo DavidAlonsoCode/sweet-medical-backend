@@ -5,6 +5,7 @@ import { verifyUserToken } from "../middlewares/auth.middleware.js";
 const notificacionController = NotificacionController.instance();
 const router = express.Router();
 
+// Se verifican todas las rutas con verifyUserToken
 router
   .route("/")
   // Obtener notificaciones (con filtros dinámicos por query params)
