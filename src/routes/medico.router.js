@@ -25,7 +25,7 @@ router
   .put(verifyUserToken, (req, res, next) =>
     medicoController.updateMedicoByMatricula(req, res, next),
   )
-  .delete(verifyUserToken, (req, res, next) =>
+  .delete((req, res, next) =>
     medicoController.deleteMedicoByMatricula(req, res, next),
   );
 

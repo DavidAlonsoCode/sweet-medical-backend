@@ -24,9 +24,15 @@ class AccessDeniedByIDTurno extends AuthError {
     }
 }
 
-class AccessDeniedByIDMatricula extends AuthError {
-  constructor(idMatricula) {
-    super(401, `Acceso denegado. No tiene permiso para modificar los datos del medico ${idMatricula}.`);
+class AccessDeniedByIDMedico extends AuthError {
+  constructor(matriculaMedico) {
+    super(401, `Acceso denegado. No tiene permiso para modificar los datos del medico ${matriculaMedico}.`);
+  }
+}
+
+class AccessDeniedByIDPaciente extends AuthError {
+  constructor(pacienteDni) {
+    super(401, `Acceso denegado. No tiene permiso para modificar los datos del medico ${pacienteDni}.`);
   }
 }
 
@@ -42,5 +48,6 @@ export {
   InvalidToken,
   AccessDeniedByIDTurno,
   Unauthorized,
-  AccessDeniedByIDMatricula
+  AccessDeniedByIDMedico,
+  AccessDeniedByIDPaciente
 };

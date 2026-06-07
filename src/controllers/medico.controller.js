@@ -1,5 +1,5 @@
 import MedicoService from "../services/medico.service.js";
-import { Unauthorized, AccessDeniedByIDMatricula } from "../errors/auth.errors.js";
+import { Unauthorized, AccessDeniedByIDMedico } from "../errors/auth.errors.js";
 
 class MedicoController {
   constructor({ medicoService = MedicoService.instance() } = {}) {
@@ -22,7 +22,7 @@ class MedicoController {
     }
     // Si es medico, obligamos a que solo traiga su propia info
     if (req.user?.rol === "MEDICO" && filtros.matricula !== req.user.identificador) {
-      return next(new AccessDeniedByIDMatricula(filtros.matricula));
+      return next(new AccessDeniedByIDMedico(filtros.matricula));
     }
 
     return this.medicoService
@@ -38,7 +38,7 @@ class MedicoController {
     }
     // Si es medico, obligamos a que solo traiga su propia info
     if (req.user?.rol === "MEDICO" && req.params.matricula !== req.user.identificador) {
-      return next(new AccessDeniedByIDMatricula(req.params.matricula));
+      return next(new AccessDeniedByIDMedico(req.params.matricula));
     }
 
     return this.medicoService
@@ -54,7 +54,7 @@ class MedicoController {
     }
     // Si es medico, obligamos a que solo modifique su propia info
     if (req.user?.rol === "MEDICO" && req.params.matricula !== req.user.identificador) {
-      return next(new AccessDeniedByIDMatricula(req.params.matricula));
+      return next(new AccessDeniedByIDMedico(req.params.matricula));
     }
 
     return this.medicoService
@@ -64,15 +64,6 @@ class MedicoController {
   }
 
   deleteMedicoByMatricula(req, res, next) {
-    // Si no es medico, no puede hacer nada
-    if (req.user?.rol !== "MEDICO") {
-      return next(new Unauthorized());
-    }
-    // Si es medico, obligamos a que solo modifique su propia info
-    if (req.user?.rol === "MEDICO" && req.params.matricula !== req.user.identificador) {
-      return next(new AccessDeniedByIDMatricula(req.params.matricula));
-    }
-
     return this.medicoService
       .deleteMedicoByMatricula(req.params.matricula)
       .then(() => res.status(204).send())
@@ -87,7 +78,7 @@ class MedicoController {
     }
     // Si es medico, obligamos a que solo se traiga sus disponibilidades
     if (req.user?.rol === "MEDICO" && req.params.matricula !== req.user.identificador) {
-      return next(new AccessDeniedByIDMatricula(req.params.matricula));
+      return next(new AccessDeniedByIDMedico(req.params.matricula));
     }
 
     return this.medicoService.getDisponibilidadesByMatricula(req.params.matricula)
@@ -102,7 +93,7 @@ class MedicoController {
     }
     // Si es medico, obligamos a que solo modifique su propia disponibilidad
     if (req.user?.rol === "MEDICO" && req.params.matricula !== req.user.identificador) {
-      return next(new AccessDeniedByIDMatricula(req.params.matricula));
+      return next(new AccessDeniedByIDMedico(req.params.matricula));
     }
 
     return this.medicoService.addDisponibilidadToMedico(req.params.matricula, req.body)
@@ -123,7 +114,7 @@ class MedicoController {
     }
     // Si es medico, obligamos a que solo actualice su propia disponibilidad
     if (req.user?.rol === "MEDICO" && req.params.matricula !== req.user.identificador) {
-      return next(new AccessDeniedByIDMatricula(req.params.matricula));
+      return next(new AccessDeniedByIDMedico(req.params.matricula));
     }
 
     return this.medicoService.updateDisponibilidad(req.params.matricula, req.params.idDisp, req.body)
@@ -138,7 +129,7 @@ class MedicoController {
     }
     // Si es medico, obligamos a que solo elimine su propia disponibilidad
     if (req.user?.rol === "MEDICO" && req.params.matricula !== req.user.identificador) {
-      return next(new AccessDeniedByIDMatricula(req.params.matricula));
+      return next(new AccessDeniedByIDMedico(req.params.matricula));
     }
 
     return this.medicoService.deleteDisponibilidad(req.params.matricula, req.params.idDisp)
@@ -155,7 +146,7 @@ class MedicoController {
     }
     // Si es medico, obligamos a que solo pueda agregar servicios a si mismo
     if (req.user?.rol === "MEDICO" && matricula !== req.user.identificador) {
-      return next(new AccessDeniedByIDMatricula(matricula));
+      return next(new AccessDeniedByIDMedico(matricula));
     }
 
     // req.body trae: { tipo, nombre, duracionMinutos }
@@ -173,7 +164,7 @@ class MedicoController {
     }
     // Si es medico, obligamos a que solo pueda actualizar servicios a si mismo
     if (req.user?.rol === "MEDICO" && matricula !== req.user.identificador) {
-      return next(new AccessDeniedByIDMatricula(matricula));
+      return next(new AccessDeniedByIDMedico(matricula));
     }
 
     return this.medicoService.updateServicioMedico(matricula, idServicio, req.body)
@@ -191,7 +182,7 @@ class MedicoController {
     }
     // Si es medico, obligamos a que solo pueda eliminar servicios a si mismo
     if (req.user?.rol === "MEDICO" && matricula !== req.user.identificador) {
-      return next(new AccessDeniedByIDMatricula(matricula));
+      return next(new AccessDeniedByIDMedico(matricula));
     }
 
     return this.medicoService.deleteServicioMedico(matricula, idServicio, tipo)

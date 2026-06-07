@@ -1,4 +1,5 @@
 import PacienteService from "../services/paciente.service.js";
+import { Unauthorized, AccessDeniedByIDPaciente } from "../errors/auth.errors.js";
 
 class PacienteController {
     constructor({ pacienteService = PacienteService.instance() } = {}) {
@@ -15,9 +16,19 @@ class PacienteController {
 
     // Pide todos los pacientes al servicio y los devuelve como JSON.
     getPacientes(req, res, next) {
+        const filtros = { ...req.query };
         // Sacamos los query params. Si no vienen, usamos 1 y 10 por defecto.
         const page = parseInt(req.query.page) || 1;  // tambien los hacemos Int, porque son Strings
         const limit = parseInt(req.query.limit) || 10;
+
+        // Si no es paciente, no puede hacer nada
+        if (req.user?.rol !== "PACIENTE") {
+          return next(new Unauthorized());
+        }
+        // Si es paciente, obligamos a que solo traiga su propia info
+        if (req.user?.rol === "PACIENTE" && filtros.pacienteDni !== req.user.identificador) {
+          return next(new AccessDeniedByIDPaciente(filtros.pacienteDni));
+        }
 
         return this.pacienteService
             .getPacientes(page, limit) // Le pasamos los números al service
@@ -27,6 +38,15 @@ class PacienteController {
 
     // Pide un paciente específico por DNI y lo devuelve.
     getPacienteByDni(req, res, next) {
+        // Si no es paciente, no puede hacer nada
+        if (req.user?.rol !== "PACIENTE") {
+          return next(new Unauthorized());
+        }
+        // Si es paciente, obligamos a que solo se traiga a si mismo
+        if (req.user?.rol === "PACIENTE" && req.params.dni !== req.user.identificador) {
+          return next(new AccessDeniedByIDPaciente(req.params.dni));
+        }
+
         return this.pacienteService
             .getPacienteByDni(req.params.dni) // Saca el DNI de la URL (ej: /pacientes/35123456)
             .then((paciente) => res.status(200).json(paciente))
@@ -35,6 +55,15 @@ class PacienteController {
 
     // Pasa los datos de actualización al servicio.
     updatePacienteByDni(req, res, next) {
+        // Si no es paciente, no puede hacer nada
+        if (req.user?.rol !== "PACIENTE") {
+          return next(new Unauthorized());
+        }
+        // Si es paciente, obligamos a que solo actualice su propia info
+        if (req.user?.rol === "PACIENTE" && req.params.dni !== req.user.identificador) {
+          return next(new AccessDeniedByIDPaciente(req.params.dni));
+        }
+
         return this.pacienteService
             .updatePacienteByDni(req.params.dni, req.body)
             .then((paciente) => res.status(200).json(paciente))
