@@ -1,5 +1,5 @@
 import TurnoService from "../services/turno.service.js";
-import { AccessDeniedByIDTurno} from "../errors/auth.errors.js";
+import { AccessDeniedByIDTurno, Unauthorized } from "../errors/auth.errors.js";
 import { TurnoMissingFieldsError} from "../errors/turno.errors.js";
 
 class TurnoController {
@@ -8,11 +8,6 @@ class TurnoController {
     }
 
     createTurno(req, res, next) {
-        // De esta forma un paciente verificado puede crear un turno
-        if (req.user?.rol === "PACIENTE") {
-            req.body.pacienteDni = req.user.identificador;
-        }
-
         return this.turnoService
             .createTurno(req.body)
             .then((id) => res.status(201).json({ id }))
@@ -26,12 +21,13 @@ class TurnoController {
         // Separamos page y limit del resto de los filtros
         const { page: p, limit: l, ...filtros } = req.query;
 
-        // Verificamos el rol del usuario con los que se quiere filtrar
-        // De esta forma un paciente/medico solo puede acceder a sus turnos
-        if (req.user?.rol === "PACIENTE") {
-            filtros.pacienteDni = req.user.identificador;
-        } else if (req.user?.rol === "MEDICO") {
-            filtros.medicoMatricula = req.user.identificador;
+        // Si no es paciente, no puede hacer nada
+        if (req.user?.rol !== "PACIENTE") {
+          return next(new Unauthorized());
+        }
+        // Si es paciente, obligamos a que solo traiga su propia info
+        if (req.user?.rol === "PACIENTE" && filtros.pacienteDni !== req.user.identificador) {
+          return next(new AccessDeniedByIDTurno(filtros.pacienteDni));
         }
 
         return this.turnoService
@@ -44,15 +40,17 @@ class TurnoController {
         return this.turnoService
             .getTurnoById(req.params.id)
             .then((turno) => {
-              // Se agrega esta validacion para prevenir scrapping de id's
+              // Si es paciente, validamos que el turno le pertenezca
               if (req.user?.rol === "PACIENTE" && turno.pacienteDni !== req.user.identificador) {
-                  throw new AccessDeniedByIDTurno(req.params.id);
-              } else if (req.user?.rol === "MEDICO" && turno.medicoMatricula !== req.user.identificador) {
-                  throw new AccessDeniedByIDTurno(req.params.id);
+                throw new AccessDeniedByIDTurno(req.params.id);
               }
-              return turno;
+              // Si es medico, validamos que el turno le pertenezca
+              if (req.user?.rol === "MEDICO" && turno.medicoMatricula !== req.user.identificador) {
+                throw new AccessDeniedByIDTurno(req.params.id);
+              }
+              // Si pasa las validaciones, se devuelve el turno
+              res.status(200).json(turno)
             })
-            .then((turno) => res.status(200).json(turno))
             .catch(next);
     }
 
@@ -60,18 +58,19 @@ class TurnoController {
         return this.turnoService
             .getTurnoById(req.params.id)
             .then((turno) => {
-                // Un paciente/medico solo puede cancelar su propio turno
-                if (req.user?.rol === "PACIENTE" && turno.pacienteDni !== req.user.identificador) {
-                    throw new AccessDeniedByIDTurno(req.params.id);
-                } else if (req.user?.rol === "MEDICO" && turno.medicoMatricula !== req.user.identificador) {
-                    throw new AccessDeniedByIDTurno(req.params.id);
-                }
-                // Si está ok, cancelamos el turno correspondiente
-                return this.turnoService.cancelTurno(req.params.id);
+              // Si es paciente, validamos que el turno le pertenezca
+              if (req.user?.rol === "PACIENTE" && turno.pacienteDni !== req.user.identificador) {
+                throw new AccessDeniedByIDTurno(req.params.id);
+              }
+              // Si es medico, validamos que el turno le pertenezca
+              if (req.user?.rol === "MEDICO" && turno.medicoMatricula !== req.user.identificador) {
+                throw new AccessDeniedByIDTurno(req.params.id);
+              }
+              // si esta ok, devolvemos el id del turno
+              return turno.id;
             })
-            .then((id) =>
-                res.status(200).json({ message: `Turno con ID ${id} cancelado exitosamente.` })
-            )
+            .cancelTurno(id)
+            .then(() => res.status(200).json({ message: `Turno con ID ${id} cancelado exitosamente.` }))
             .catch(next);
     }
     /*
@@ -103,6 +102,15 @@ class TurnoController {
     }
 
     getTurnosDisponibles(req, res, next) {
+        // Si no es paciente, no puede hacer nada
+        if (req.user?.rol !== "PACIENTE") {
+          return next(new Unauthorized());
+        }
+        // Si es paciente, obligamos a que solo traiga turnos de si mismo
+        if (req.user?.rol === "PACIENTE" && req.query.pacienteDni !== req.user.identificador) {
+          return next(new AccessDeniedByIDTurno(req.query.pacienteDni));
+        }
+
         return this.turnoService
             .buscarTurnosDisponibles(req.query)
             .then((turnos) => res.status(200).json(turnos))

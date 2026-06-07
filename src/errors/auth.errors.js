@@ -6,6 +6,12 @@ class AuthError extends Error {
     }
 }
 
+class Unauthorized extends AuthError {
+  constructor() {
+    super(401, `Acceso denegado. No puede acceder a esta ruta.`);
+  }
+}
+
 class AccessDeniedByToken extends AuthError {
     constructor() {
         super(401, `Acceso denegado. No se proporcionó un token.`);
@@ -18,10 +24,23 @@ class AccessDeniedByIDTurno extends AuthError {
     }
 }
 
+class AccessDeniedByIDMatricula extends AuthError {
+  constructor(idMatricula) {
+    super(401, `Acceso denegado. No tiene permiso para modificar los datos del medico ${idMatricula}.`);
+  }
+}
+
 class InvalidToken extends AuthError {
     constructor() {
         super(401, `Token inválido o expirado.`);
     }
 }
 
-export { AuthError, AccessDeniedByToken, InvalidToken, AccessDeniedByIDTurno };
+export {
+  AuthError,
+  AccessDeniedByToken,
+  InvalidToken,
+  AccessDeniedByIDTurno,
+  Unauthorized,
+  AccessDeniedByIDMatricula
+};

@@ -11,14 +11,14 @@ const router = express.Router();
 
 router
   .route("/")
-  .post(validateTurnoSchemaMiddleware(turnoSchema), verifyUserToken, (req, res, next) =>
+  .post(validateTurnoSchemaMiddleware(turnoSchema), (req, res, next) =>
     turnoController.createTurno(req, res, next),
   )
   .get(verifyUserToken, (req, res, next) => turnoController.getAllTurnos(req, res, next));
 
 router
   .route("/disponibles")
-  .get((req, res, next) => turnoController.getTurnosDisponibles(req, res, next));
+  .get(verifyUserToken, (req, res, next) => turnoController.getTurnosDisponibles(req, res, next));
 
 router
   .route("/:id")
