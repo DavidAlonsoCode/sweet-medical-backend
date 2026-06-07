@@ -1,5 +1,6 @@
 import express from "express";
 import NotificacionController from "../controllers/notificacion.controller.js";
+import { verifyUserToken } from "../middlewares/auth.middleware.js";
 
 const notificacionController = NotificacionController.instance();
 const router = express.Router();
@@ -7,18 +8,18 @@ const router = express.Router();
 router
   .route("/")
   // Obtener notificaciones (con filtros dinámicos por query params)
-  .get((req, res, next) =>
+  .get(verifyUserToken, (req, res, next) =>
     notificacionController.getAllNotificaciones(req, res, next)
   )
   // Crear una nueva notificación
-  .post((req, res, next) =>
+  .post(verifyUserToken, (req, res, next) =>
     notificacionController.createNotificacion(req, res, next)
   );
 
 router
   .route("/:id")
   // Actualizar cualquier campo de la notificación (ej: marcar como leída o no leída)
-  .patch((req, res, next) =>
+  .patch(verifyUserToken, (req, res, next) =>
     notificacionController.updateNotificacion(req, res, next)
   );
 
