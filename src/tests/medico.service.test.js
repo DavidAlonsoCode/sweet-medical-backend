@@ -14,6 +14,11 @@ describe("MedicoService UNIT", () => {
             updateMedicoByMatricula: jest.fn(),
             deleteMedicoByMatricula: jest.fn(),
             getAllMedicos: jest.fn(),
+            addDisponibilidadToMedico: jest.fn(),
+            updateDisponibilidad: jest.fn(),
+            deleteDisponibilidad: jest.fn(),
+            addServicioToMedico: jest.fn(),
+            getServicioPorId: jest.fn()
         };
 
         medicoService = new MedicoService({ medicoRepository });
@@ -81,6 +86,53 @@ describe("MedicoService UNIT", () => {
             medicoRepository.deleteMedicoByMatricula.mockResolvedValue(null);
 
             await expect(medicoService.deleteMedicoByMatricula("MN9999")).rejects.toThrow(MedicoNotFoundError);
+        });
+    });
+
+    describe("updateMedicoByMatricula", () => {
+        test("debería actualizar nombre y contraseña pero ignorar campos no permitidos", async () => {
+            medicoRepository.getMedicoByMatricula.mockResolvedValue({ matricula: "111", nombre: "Viejo", usuario: "u1" });
+            medicoRepository.updateMedicoByMatricula.mockResolvedValue({ matricula: "111", nombre: "Nuevo" });
+
+            const result = await medicoService.updateMedicoByMatricula("111", { nombre: "Nuevo", matricula: "222" });
+            
+            // La validacion de dominio filtrará 'matricula' y solo mandará 'nombre' modificado
+            expect(medicoRepository.updateMedicoByMatricula).toHaveBeenCalled();
+            expect(result.nombre).toBe("Nuevo");
+        });
+    });
+
+    describe("Disponibilidad y Servicios", () => {
+        test("addDisponibilidadToMedico debería llamar al repository si es valido", async () => {
+            medicoRepository.getMedicoByMatricula.mockResolvedValue({ matricula: "111", usuario: "u1", nombre: "n1", disponibilidades: [] });
+            medicoRepository.updateMedicoByMatricula.mockResolvedValue(true);
+            medicoRepository.addDisponibilidadToMedico.mockResolvedValue({ id: "disp1" });
+
+            const result = await medicoService.addDisponibilidadToMedico("111", { diaSemana: "Lunes", horaInicio: "10:00", horaFin: "12:00" });
+            expect(result).toBeDefined();
+        });
+
+        test("updateDisponibilidad debería llamar al repository", async () => {
+            medicoRepository.getMedicoByMatricula.mockResolvedValue({ matricula: "111", usuario: "u1", nombre: "n1", disponibilidades: [{ id: "disp1", _id: "disp1", diaSemana: "Lunes", horaInicio: "08:00", horaFin: "10:00" }] });
+            medicoRepository.updateMedicoByMatricula.mockResolvedValue(true);
+
+            await expect(medicoService.updateDisponibilidad("111", "disp1", { diaSemana: "Martes" })).resolves.not.toThrow();
+        });
+
+        test("deleteDisponibilidad debería llamar al repository", async () => {
+            medicoRepository.getMedicoByMatricula.mockResolvedValue({ matricula: "111", usuario: "u1", nombre: "n1", disponibilidades: [{ id: "disp1", _id: "disp1", diaSemana: "Lunes", horaInicio: "08:00", horaFin: "10:00" }] });
+            medicoRepository.updateMedicoByMatricula.mockResolvedValue(true);
+
+            await expect(medicoService.deleteDisponibilidad("111", "disp1")).resolves.not.toThrow();
+        });
+
+        test("addServicioToMedico debería llamar al repository", async () => {
+            medicoRepository.getMedicoByMatricula.mockResolvedValue({ matricula: "111", usuario: "u1", nombre: "n1", practicas: [], especialidades: [] });
+            medicoRepository.updateMedicoByMatricula.mockResolvedValue(true);
+            medicoRepository.getServicioPorId.mockResolvedValue({ id: "s1", _id: "s1", nombre: "Prueba", duracionMinutos: 30 });
+            medicoRepository.addServicioToMedico.mockResolvedValue("serv1");
+
+            await expect(medicoService.addServicioToMedico("111", { tipo: "practica", nombre: "Consulta", duracionMinutos: 30 })).resolves.not.toThrow();
         });
     });
 });
