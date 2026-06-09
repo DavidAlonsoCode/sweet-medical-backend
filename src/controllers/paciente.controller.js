@@ -21,8 +21,8 @@ class PacienteController {
         const page = parseInt(req.query.page) || 1;  // tambien los hacemos Int, porque son Strings
         const limit = parseInt(req.query.limit) || 10;
 
-        // Si no es paciente, no puede hacer nada
-        if (req.user?.rol !== "PACIENTE") {
+        // Si no es paciente ni medico, no puede hacer nada
+        if (req.user?.rol !== "PACIENTE" && req.user?.rol !== "MEDICO") {
           return next(new Unauthorized());
         }
         // Si es paciente, obligamos a que solo traiga su propia info
@@ -32,14 +32,23 @@ class PacienteController {
 
         return this.pacienteService
             .getPacientes(page, limit) // Le pasamos los números al service
-            .then((resultado) => res.status(200).json(resultado))
+            .then((resultado) => {
+                if (req.user?.rol === "MEDICO") {
+                    if (resultado.data) {
+                        resultado.data = resultado.data.map(p => ({ dni: p.dni, nombre: p.nombre, apellido: p.apellido }));
+                    } else if (Array.isArray(resultado)) {
+                        resultado = resultado.map(p => ({ dni: p.dni, nombre: p.nombre, apellido: p.apellido }));
+                    }
+                }
+                return res.status(200).json(resultado);
+            })
             .catch(next);
     }
 
     // Pide un paciente específico por DNI y lo devuelve.
     getPacienteByDni(req, res, next) {
-        // Si no es paciente, no puede hacer nada
-        if (req.user?.rol !== "PACIENTE") {
+        // Si no es paciente ni medico, no puede hacer nada
+        if (req.user?.rol !== "PACIENTE" && req.user?.rol !== "MEDICO") {
           return next(new Unauthorized());
         }
         // Si es paciente, obligamos a que solo se traiga a si mismo
@@ -49,7 +58,12 @@ class PacienteController {
 
         return this.pacienteService
             .getPacienteByDni(req.params.dni) // Saca el DNI de la URL (ej: /pacientes/35123456)
-            .then((paciente) => res.status(200).json(paciente))
+            .then((paciente) => {
+                if (req.user?.rol === "MEDICO") {
+                    return res.status(200).json({ dni: paciente.dni, nombre: paciente.nombre, apellido: paciente.apellido });
+                }
+                return res.status(200).json(paciente);
+            })
             .catch(next);
     }
 

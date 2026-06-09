@@ -35,8 +35,14 @@ class TurnoController {
         const { page: p, limit: l, ...filtros } = req.query;
 
         // Si es medico, obligamos a que solo traiga su propia info
-        if (req.user?.rol === "MEDICO" && filtros.medicoMatricula !== req.user.identificador) {
-          return next(new AccessDeniedByIDTurno(filtros.medicoMatricula));
+        if (req.user?.rol === "MEDICO") {
+          if (filtros.medicoMatricula && filtros.medicoMatricula !== req.user.identificador) {
+            return next(new AccessDeniedByIDTurno(filtros.medicoMatricula));
+          }
+          // Si no mando filtro, forzamos que sea su matricula
+          if (!filtros.medicoMatricula && !filtros.pacienteDni) {
+            filtros.medicoMatricula = req.user.identificador;
+          }
         }
         // Si es paciente, obligamos a que solo traiga su propia info
         if (req.user?.rol === "PACIENTE" && filtros.pacienteDni !== req.user.identificador) {
@@ -153,7 +159,7 @@ class TurnoController {
                 // Si mandan fecha y hora (Reprogramación)
                 if (fecha && hora) {
                     return this.turnoService
-                        .cambiarHorarioTurno(id, fecha, hora, rol)
+                        .cambiarHorarioTurno(id, fecha, hora, req.user?.rol)
                         .then((idActualizado) => ({ message: `Horario del turno ${idActualizado} modificado exitosamente.` }))
                 }
 

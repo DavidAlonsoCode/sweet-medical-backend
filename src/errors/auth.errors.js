@@ -32,7 +32,7 @@ class AccessDeniedByIDMedico extends AuthError {
 
 class AccessDeniedByIDPaciente extends AuthError {
   constructor(pacienteDni) {
-    super(401, `Acceso denegado. No tiene permiso para ver o modificar los datos del medico ${pacienteDni}.`);
+    super(401, `Acceso denegado. No tiene permiso para ver o modificar los datos del paciente ${pacienteDni}.`);
   }
 }
 

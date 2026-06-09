@@ -2,7 +2,7 @@ import { jest } from "@jest/globals";
 import request from "supertest";
 import mongoose from "mongoose";
 import app from "../app.js";
-import { connectTestDB, clearTestDB, closeTestDB } from "./setup-p.js";
+import { connectTestDB, clearTestDB, closeTestDB, generateTestToken } from "./setup-p.js";
 
 import PacienteModel from "../models/paciente.model.js";
 import MedicoModel from "../models/medico.model.js";
@@ -139,10 +139,17 @@ describe("Pruebas de Estrés y Colisiones en MongoDB", () => {
 
             const promesas = [];
             for (let i = 1; i <= 20; i++) {
-                await PacienteModel.create({ dni: `100000${i}`, nombre: `Clon ${i}`, usuario: `c${i}`, password: "123", plan: "210" }); // <-- AGREGADO PASSWORD
+                const cloneDni = `100000${i}`;
+                await PacienteModel.create({ dni: cloneDni, nombre: `Clon ${i}`, usuario: `c${i}`, password: "123", plan: "210" }); // <-- AGREGADO PASSWORD
 
-                const payloadAtaque = { ...payloadBase, pacienteDni: `100000${i}` };
-                promesas.push(request(app).post("/turnos").send(payloadAtaque));
+                const payloadAtaque = { ...payloadBase, pacienteDni: cloneDni };
+                const token = generateTestToken({ rol: "PACIENTE", identificador: cloneDni });
+                promesas.push(
+                    request(app)
+                        .post("/turnos")
+                        .set("Authorization", `Bearer ${token}`)
+                        .send(payloadAtaque)
+                );
             }
 
             const resultados = await Promise.all(promesas);
@@ -187,7 +194,11 @@ describe("Pruebas de Estrés y Colisiones en MongoDB", () => {
                 hora: "10:00"
             };
 
-            const response = await request(app).post("/turnos").send(turnoPayload);
+            const token = generateTestToken({ rol: "PACIENTE", identificador: pacienteDni });
+            const response = await request(app)
+                .post("/turnos")
+                .set("Authorization", `Bearer ${token}`)
+                .send(turnoPayload);
 
             expect(response.status).toBe(201);
 

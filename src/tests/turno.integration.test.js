@@ -1,7 +1,7 @@
 import { jest } from "@jest/globals";
 import request from 'supertest';
 import app from '../app.js';
-import { connectTestDB, closeTestDB, clearTestDB } from './setup-p.js';
+import { connectTestDB, closeTestDB, clearTestDB, generateTestToken } from './setup-p.js';
 
 import SedeModel from '../models/sede.model.js';
 import EspecialidadModel from '../models/especialidad.model.js';
@@ -81,7 +81,11 @@ describe('Flujo de Integración: API de Turnos', () => {
             hora: "10:30"
         };
 
-        const response = await request(app).post('/turnos').send(turnoPayload);
+        const token = generateTestToken({ rol: "PACIENTE", identificador: pacienteDniPrueba });
+        const response = await request(app)
+            .post('/turnos')
+            .set("Authorization", `Bearer ${token}`)
+            .send(turnoPayload);
 
         expect(response.status).toBe(201);
         expect(response.body).toHaveProperty('id');
@@ -114,7 +118,11 @@ describe('Flujo de Integración: API de Turnos', () => {
             hora: "10:30"
         };
 
-        const response = await request(app).post('/turnos').send(turnoPayloadDuplicado);
+        const token = generateTestToken({ rol: "PACIENTE", identificador: pacienteDniPrueba });
+        const response = await request(app)
+            .post('/turnos')
+            .set("Authorization", `Bearer ${token}`)
+            .send(turnoPayloadDuplicado);
 
         expect(response.status).toBeGreaterThanOrEqual(400);
     });

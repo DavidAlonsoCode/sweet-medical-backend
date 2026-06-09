@@ -57,6 +57,7 @@ describe("PacienteController UNIT", () => {
     describe("getPacienteByDni", () => {
         test("debería devolver status 200 y el paciente solicitado", async () => {
             req.params = { dni: "12345678" };
+            req.user = { rol: "PACIENTE", identificador: "12345678" };
             const pacienteMock = { dni: "12345678", nombre: "Juan" };
             mockPacienteService.getPacienteByDni.mockResolvedValue(pacienteMock);
 

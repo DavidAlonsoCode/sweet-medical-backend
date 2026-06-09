@@ -8,6 +8,7 @@ import {
   connectTestDB,
   clearTestDB,
   closeTestDB,
+  generateTestToken,
 } from "./setup-p.js";
 
 import ObraSocialModel from "../models/obraSocial.model.js";
@@ -64,9 +65,10 @@ describe("Flujo de Integración: API de Pacientes", () => {
           obraSocial: obraSocial._id.toString(),
         });
 
-    const response = await request(app).get(
-        `/pacientes/${pacientePayload.dni}`
-    );
+    const token = generateTestToken({ rol: "PACIENTE", identificador: pacientePayload.dni });
+    const response = await request(app)
+        .get(`/pacientes/${pacientePayload.dni}`)
+        .set("Authorization", `Bearer ${token}`);
 
     expect(response.status).toBe(200);
     expect(response.body.dni).toBe(pacientePayload.dni);
@@ -99,8 +101,10 @@ describe("Flujo de Integración: API de Pacientes", () => {
           obraSocial: obraSocial._id.toString(),
         });
 
+    const token = generateTestToken({ rol: "PACIENTE", identificador: pacientePayload.dni });
     const response = await request(app)
         .put(`/pacientes/${pacientePayload.dni}`)
+        .set("Authorization", `Bearer ${token}`)
         .send({
           nombre: "Emanuel Updated",
         });
@@ -125,9 +129,10 @@ describe("Flujo de Integración: API de Pacientes", () => {
   });
 
   it("6. GET /pacientes/:dni - debería devolver 404 si no existe", async () => {
-    const response = await request(app).get(
-        "/pacientes/99999999"
-    );
+    const token = generateTestToken({ rol: "PACIENTE", identificador: "99999999" });
+    const response = await request(app)
+        .get("/pacientes/99999999")
+        .set("Authorization", `Bearer ${token}`);
 
     expect(response.status).toBe(404);
   });
