@@ -69,9 +69,10 @@ export const turnoSchema = z
 
 export const turnoUpdateSchema = z
     .object({
-        estado: z.enum(["CONFIRMADO", "REALIZADO", "CANCELADO"]).optional(),
+        estado: z.enum(["CONFIRMADO", "REALIZADO", "CANCELADO", "RESERVADO"]).optional(),
         fecha: z.string().regex(/^\d{2}-\d{2}-\d{4}$/, "El formato de la fecha debe ser DD-MM-AAAA.").optional(),
         hora: z.string().regex(/^\d{2}:\d{2}$/, "El formato de la hora debe ser HH:MM.").optional(),
+        rol: z.enum(["PACIENTE", "MEDICO"]).optional(),
     })
     .superRefine((data, ctx) => {
         // Solo hacemos la validación de tiempo si efectivamente nos mandan fecha y hora (Reprogramación)
@@ -115,3 +116,4 @@ export const turnoUpdateSchema = z
         }
     });
 
+export const turnoCambioSchema = turnoUpdateSchema;

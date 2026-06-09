@@ -122,7 +122,7 @@ class TurnoController {
 
     updateTurno(req, res, next) {
         const { id } = req.params;
-        const { estado, fecha, hora } = req.body;
+        const { estado, fecha, hora, rol } = req.body;
 
         return this.turnoService
             .getTurnoById(id)
@@ -153,7 +153,7 @@ class TurnoController {
                 // Si mandan fecha y hora (Reprogramación)
                 if (fecha && hora) {
                     return this.turnoService
-                        .cambiarHorarioTurno(id, fecha, hora)
+                        .cambiarHorarioTurno(id, fecha, hora, rol)
                         .then((idActualizado) => ({ message: `Horario del turno ${idActualizado} modificado exitosamente.` }))
                 }
 
