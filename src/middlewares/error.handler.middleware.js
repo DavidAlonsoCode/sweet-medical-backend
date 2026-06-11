@@ -1,6 +1,7 @@
 import { MedicoError } from "../errors/medico.errors.js";
 import { TurnoError } from "../errors/turno.errors.js";
 import { PacienteError } from "../errors/paciente.errors.js";
+import { AuthError } from "../errors/auth.errors.js";
 
 function errorHandler(error, _req, res, next) {
   console.error(error);
@@ -26,6 +27,12 @@ function errorHandler(error, _req, res, next) {
   }
   //Error en paciente
   if (error instanceof PacienteError) {
+      return res.status(error.status).json({
+          message: error.message
+      });
+  }
+  //Error de autenticacion
+  if (error instanceof AuthError) {
       return res.status(error.status).json({
           message: error.message
       });

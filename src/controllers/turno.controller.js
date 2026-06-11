@@ -161,7 +161,7 @@ class TurnoController {
                 // Si mandan fecha y hora (Reprogramación)
                 if (fecha && hora) {
                     return this.turnoService
-                        .cambiarHorarioTurno(id, fecha, hora, rol)
+                        .cambiarHorarioTurno(id, fecha, hora, req.user?.rol)
                         .then((idActualizado) => ({ message: `Horario del turno ${idActualizado} modificado exitosamente.` }))
                 }
 
