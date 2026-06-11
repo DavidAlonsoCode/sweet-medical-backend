@@ -21,14 +21,14 @@ class PacienteController {
         const page = parseInt(req.query.page) || 1;  // tambien los hacemos Int, porque son Strings
         const limit = parseInt(req.query.limit) || 10;
 
-        // Si no es paciente ni medico, no puede hacer nada
-        if (req.user?.rol !== "PACIENTE" && req.user?.rol !== "MEDICO") {
-          return next(new Unauthorized());
-        }
-        // Si es paciente, obligamos a que solo traiga su propia info
-        if (req.user?.rol === "PACIENTE" && filtros.pacienteDni !== req.user.identificador) {
-          return next(new AccessDeniedByIDPaciente(filtros.pacienteDni));
-        }
+      // Si no es paciente ni medico, no puede hacer nada
+      if (req.user?.rol !== "PACIENTE" && req.user?.rol !== "MEDICO") {
+        return next(new Unauthorized());
+      }
+      // Si es paciente, obligamos a que solo traiga su propia info
+      if (req.user?.rol === "PACIENTE" && filtros.pacienteDni !== req.user.identificador) {
+        return next(new AccessDeniedByIDPaciente(filtros.pacienteDni));
+      }
 
         return this.pacienteService
             .getPacientes(page, limit) // Le pasamos los números al service

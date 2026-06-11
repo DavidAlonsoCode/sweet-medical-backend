@@ -35,19 +35,21 @@ class TurnoController {
         const { page: p, limit: l, ...filtros } = req.query;
 
         // Si es medico, obligamos a que solo traiga su propia info
-        if (req.user?.rol === "MEDICO") {
-          if (filtros.medicoMatricula && filtros.medicoMatricula !== req.user.identificador) {
+        /*if(req.user?.rol === "MEDICO"){
+          if (filtros.medicoMatricula !== req.user.identificador) {
             return next(new AccessDeniedByIDTurno(filtros.medicoMatricula));
           }
-          // Si no mando filtro, forzamos que sea su matricula
-          if (!filtros.medicoMatricula && !filtros.pacienteDni) {
-            filtros.medicoMatricula = req.user.identificador;
-          }
+          // Forzamos el filtro con su identidad
+          filtros.medicoMatricula = req.user.identificador;
         }
         // Si es paciente, obligamos a que solo traiga su propia info
-        if (req.user?.rol === "PACIENTE" && filtros.pacienteDni !== req.user.identificador) {
-          return next(new AccessDeniedByIDTurno(filtros.pacienteDni));
-        }
+        if(req.user?.rol === "PACIENTE"){
+          if (filtros.pacienteDni !== req.user.identificador) {
+            return next(new AccessDeniedByIDTurno(filtros.pacienteDni));
+          }
+          // Forzamos el filtro con su identidad
+          filtros.pacienteDni = req.user.identificador;
+        }*/
 
         return this.turnoService
             .getTurnos(page, limit, filtros)
