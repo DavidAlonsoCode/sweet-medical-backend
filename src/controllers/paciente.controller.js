@@ -38,10 +38,6 @@ class PacienteController {
 
     // Pide un paciente específico por DNI y lo devuelve.
     getPacienteByDni(req, res, next) {
-        // Si no es paciente, no puede hacer nada
-        if (req.user?.rol !== "PACIENTE") {
-          return next(new Unauthorized());
-        }
         // Si es paciente, obligamos a que solo se traiga a si mismo
         if (req.user?.rol === "PACIENTE" && req.params.dni !== req.user.identificador) {
           return next(new AccessDeniedByIDPaciente(req.params.dni));
