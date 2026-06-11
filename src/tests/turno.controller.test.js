@@ -85,4 +85,71 @@ describe("TurnoController UNIT", () => {
             });
         });
     });
+
+    describe("cancelTurno", () => {
+        test("debería lanzar error si un paciente intenta cancelar turno de otro", async () => {
+            req.user = { rol: "PACIENTE", identificador: "111" };
+            req.params = { id: "turno1" };
+            mockTurnoService.getTurnoById = jest.fn().mockResolvedValue({ pacienteDni: "222", medicoMatricula: "333" });
+
+            await turnoController.cancelTurno(req, res, next);
+
+            expect(mockTurnoService.getTurnoById).toHaveBeenCalledWith("turno1");
+            expect(next).toHaveBeenCalledWith(expect.any(Error)); // AccessDeniedByIDTurno
+        });
+
+        test("debería cancelar el turno si el paciente es el dueño", async () => {
+            req.user = { rol: "PACIENTE", identificador: "111" };
+            req.params = { id: "turno1" };
+            mockTurnoService.getTurnoById = jest.fn().mockResolvedValue({ pacienteDni: "111", medicoMatricula: "333" });
+            mockTurnoService.cancelTurno = jest.fn().mockResolvedValue(true);
+
+            await turnoController.cancelTurno(req, res, next);
+
+            expect(mockTurnoService.cancelTurno).toHaveBeenCalledWith("turno1");
+            expect(res.status).toHaveBeenCalledWith(200);
+            expect(res.json).toHaveBeenCalledWith({ message: "Turno con ID turno1 cancelado exitosamente." });
+        });
+    });
+
+    describe("updateTurno", () => {
+        test("debería lanzar error si el usuario no es el dueño", async () => {
+            req.user = { rol: "MEDICO", identificador: "999" };
+            req.params = { id: "t1" };
+            req.body = { estado: "CONFIRMADO" };
+            mockTurnoService.getTurnoById = jest.fn().mockResolvedValue({ medicoMatricula: "888" });
+
+            await turnoController.updateTurno(req, res, next);
+
+            expect(next).toHaveBeenCalledWith(expect.any(Error));
+        });
+
+        test("debería confirmar turno y devolver 200", async () => {
+            req.user = { rol: "MEDICO", identificador: "888" };
+            req.params = { id: "t1" };
+            req.body = { estado: "CONFIRMADO" };
+            mockTurnoService.getTurnoById = jest.fn().mockResolvedValue({ medicoMatricula: "888" });
+            mockTurnoService.confirmarTurno = jest.fn().mockResolvedValue("t1");
+
+            await turnoController.updateTurno(req, res, next);
+
+            expect(mockTurnoService.confirmarTurno).toHaveBeenCalledWith("t1");
+            expect(res.status).toHaveBeenCalledWith(200);
+            expect(res.json).toHaveBeenCalledWith({ message: "Turno t1 confirmado exitosamente." });
+        });
+
+        test("debería marcar como REALIZADO y devolver 200", async () => {
+            req.user = { rol: "MEDICO", identificador: "888" };
+            req.params = { id: "t1" };
+            req.body = { estado: "REALIZADO" };
+            mockTurnoService.getTurnoById = jest.fn().mockResolvedValue({ medicoMatricula: "888" });
+            mockTurnoService.marcarTurnoComoRealizado = jest.fn().mockResolvedValue("t1");
+
+            await turnoController.updateTurno(req, res, next);
+
+            expect(mockTurnoService.marcarTurnoComoRealizado).toHaveBeenCalledWith("t1");
+            expect(res.status).toHaveBeenCalledWith(200);
+            expect(res.json).toHaveBeenCalledWith({ message: "Turno t1 marcado como REALIZADO." });
+        });
+    });
 });

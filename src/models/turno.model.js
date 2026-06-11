@@ -25,7 +25,7 @@ const turnoSchema = new mongoose.Schema({
     fechaHora: { type: Date, required: true },
     estado: {
         type: String,
-        enum: ['RESERVADO', 'CANCELADO', 'REALIZADO'],
+        enum: ['RESERVADO', 'CONFIRMADO', 'CANCELADO', 'REALIZADO'],
         default: 'RESERVADO'
     }
 }, { timestamps: true });
@@ -35,7 +35,7 @@ turnoSchema.index(
         unique: true,
         // Solo aplica la restricción si el turno está activo.
         // Permite tener múltiples turnos "CANCELADOS" en el mismo horario.
-        partialFilterExpression: { estado: { $in: ['RESERVADO', 'REALIZADO'] } },
+        partialFilterExpression: { estado: { $in: ['RESERVADO', 'CONFIRMADO', 'REALIZADO'] } },
         name: 'prevenir_doble_booking'
     }
 );

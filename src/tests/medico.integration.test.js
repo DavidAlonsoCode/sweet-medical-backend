@@ -1,7 +1,7 @@
 import { jest } from "@jest/globals";
 import request from 'supertest';
 import app from '../app.js';
-import { connectTestDB, closeTestDB, clearTestDB } from './setup-p.js';
+import { connectTestDB, closeTestDB, clearTestDB, generateTestToken } from './setup-p.js';
 jest.setTimeout(60000);
 
 beforeAll(async () => {
@@ -39,7 +39,10 @@ describe('Flujo de Integración: API de Médicos', () => {
     it('2. GET /medicos/:matricula - Debería obtener el médico recién creado', async () => {
         await request(app).post('/medicos').send(medicoPayload);
 
-        const response = await request(app).get(`/medicos/${medicoPayload.matricula}`);
+        const token = generateTestToken({ rol: "MEDICO", identificador: medicoPayload.matricula });
+        const response = await request(app)
+            .get(`/medicos/${medicoPayload.matricula}`)
+            .set("Authorization", `Bearer ${token}`);
 
         expect(response.status).toBe(200);
         expect(response.body.matricula).toBe(medicoPayload.matricula);

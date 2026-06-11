@@ -3,7 +3,7 @@ import { connectDB } from "./database.js";
 import { recuperarRecordatoriosProgramados } from "./jobs/turno.jobs.js";
 
 connectDB().then(() => {
-  const HOST = "127.0.0.1";
+  const HOST = "0.0.0.0";
   const PORT = process.env.PORT || 3000;
 
   // Recuperar recordatorios dinámicos programados tras un reinicio
