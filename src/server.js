@@ -47,11 +47,21 @@ connectDB().then(() => {
       `     DELETE    http://${HOST}:${PORT}/medicos/:matricula/servicios/:idServicio`,
     );
 
+    console.log(`\n--- Endpoints de Auth ---`);
+    console.log(`   POST   http://${HOST}:${PORT}/auth/login`);
+
+    console.log(`\n--- Endpoints de Maestros ---`);
+    console.log(`   GET    http://${HOST}:${PORT}/maestros/especialidades`);
+    console.log(`   GET    http://${HOST}:${PORT}/maestros/practicas`);
+    console.log(`   GET    http://${HOST}:${PORT}/maestros/sedes`);
+    console.log(`   GET    http://${HOST}:${PORT}/maestros/obras-sociales`);
+
     console.log(`\n--- Endpoints de Turnos ---`);
     console.log(`   GET    http://${HOST}:${PORT}/turnos`);
+    console.log(`   GET    http://${HOST}:${PORT}/turnos/disponibles (Buscador de Turnos Libres)`);
     console.log(`   GET    http://${HOST}:${PORT}/turnos/:id`);
     console.log(`   POST   http://${HOST}:${PORT}/turnos`);
-    console.log(`   PATCH http://${HOST}:${PORT}/turnos/:id`);
+    console.log(`   PATCH  http://${HOST}:${PORT}/turnos/:id`);
     console.log(`   DELETE http://${HOST}:${PORT}/turnos/:id`);
 
     console.log(`\n--- Endpoints de Notificaciones ---`);
