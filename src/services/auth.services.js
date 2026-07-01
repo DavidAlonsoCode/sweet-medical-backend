@@ -25,12 +25,14 @@ class AuthService {
 
         // 1. Buscamos a través del servicio de Pacientes
         userDoc = await this.pacienteService.getPacienteByUsuario(usuario);
+        console.log("Paciente encontrado:", userDoc);
         if (userDoc) {
             rol = "PACIENTE";
             identificador = userDoc.dni;
         } else {
             // 2. Si no es paciente, buscamos a través del servicio de Médicos
             userDoc = await this.medicoService.getMedicoByUsuario(usuario);
+            console.log("Medico encontrado:", userDoc);
             if (userDoc) {
                 rol = "MEDICO";
                 identificador = userDoc.matricula;
