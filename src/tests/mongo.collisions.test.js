@@ -106,14 +106,14 @@ describe("Pruebas de Estrés y Colisiones en MongoDB", () => {
             idSede = sede._id.toString();
 
             pacienteDni = "88888888";
-            await PacienteModel.create({ dni: pacienteDni, nombre: "Tony Stark", usuario: "ts", password: "123", plan: "210" }); // <-- AGREGADO PASSWORD
+            await PacienteModel.create({ dni: pacienteDni, nombre: "Tony Stark", usuario: "ts", password: "123456", plan: "210" }); // <-- AGREGADO PASSWORD
 
             medicoMatricula = "MN0001";
             await MedicoModel.create({
                 matricula: medicoMatricula,
                 nombre: "Dr. Strange",
                 usuario: "house_md",
-                password: "123", // <-- AGREGADO PASSWORD
+                password: "123456", // <-- AGREGADO PASSWORD
                 especialidades: [{ id: idEspecialidad, nombre: "Endocrinología" }],
                 sedes: [{ id: idSede, nombre: "Clínica Mayo" }],
                 disponibilidades: [{ dia: "Viernes", inicio: "08:00", fin: "18:00" }]
@@ -140,7 +140,7 @@ describe("Pruebas de Estrés y Colisiones en MongoDB", () => {
             const promesas = [];
             for (let i = 1; i <= 20; i++) {
                 const cloneDni = `100000${i}`;
-                await PacienteModel.create({ dni: cloneDni, nombre: `Clon ${i}`, usuario: `c${i}`, password: "123", plan: "210" }); // <-- AGREGADO PASSWORD
+                await PacienteModel.create({ dni: cloneDni, nombre: `Clon ${i}`, usuario: `c${i}`, password: "123456", plan: "210" }); // <-- AGREGADO PASSWORD
 
                 const payloadAtaque = { ...payloadBase, pacienteDni: cloneDni };
                 const token = generateTestToken({ rol: "PACIENTE", identificador: cloneDni });
