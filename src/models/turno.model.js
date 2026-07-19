@@ -12,8 +12,8 @@ const turnoSchema = new mongoose.Schema({
 
     especialidad: {
         _id: false,
-        id: { type: mongoose.Schema.Types.ObjectId, ref: 'Especialidad', required: true },
-        nombre: { type: String, required: true }
+        id: { type: mongoose.Schema.Types.ObjectId, ref: 'Especialidad' },
+        nombre: { type: String }
     },
 
     sede: {
@@ -25,10 +25,20 @@ const turnoSchema = new mongoose.Schema({
     fechaHora: { type: Date, required: true },
     estado: {
         type: String,
-        enum: ['RESERVADO', 'CANCELADO', 'REALIZADO'],
+        enum: ['RESERVADO', 'CONFIRMADO', 'CANCELADO', 'REALIZADO'],
         default: 'RESERVADO'
     }
 }, { timestamps: true });
+turnoSchema.index(
+    { medicoMatricula: 1, fechaHora: 1 },
+    {
+        unique: true,
+        // Solo aplica la restricción si el turno está activo.
+        // Permite tener múltiples turnos "CANCELADOS" en el mismo horario.
+        partialFilterExpression: { estado: { $in: ['RESERVADO', 'CONFIRMADO', 'REALIZADO'] } },
+        name: 'prevenir_doble_booking'
+    }
+);
 
 const TurnoModel = mongoose.model('Turno', turnoSchema);
 export default TurnoModel;

@@ -5,7 +5,7 @@ class NotificacionRepository {
 
   async getAllNotificaciones(filtros = {}, page = 1, limit = 10) {
     const skip = (page - 1) * limit;
-    const query = { deleted: false };
+    const query = { deleted: { $ne: true } };
 
     for (const [key, value] of Object.entries(filtros)) {
       if (

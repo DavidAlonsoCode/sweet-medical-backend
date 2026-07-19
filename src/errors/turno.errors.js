@@ -9,7 +9,7 @@ class TurnoError extends Error {
 class TurnoMissingFieldsError extends TurnoError {
   constructor(turnoData) {
     super(
-      `Faltan campos obligatorios para crear el turno. Datos recibidos: ${JSON.stringify(turnoData)}`,
+      `Faltan campos obligatorios para crear o modificar el turno. Datos recibidos: ${JSON.stringify(turnoData)}`,
     );
   }
 }
@@ -78,7 +78,7 @@ class TurnoDuplicatedError extends TurnoError {
 class TurnoEnFuturoError extends TurnoError {
   constructor(id, fechaHora) {
     super(
-      `El turno con ID ${id} programado para el ${fechaHora.toLocaleString()} no puede marcarse como realizado porque aún no ha ocurrido.`,
+      `El turno programado para el ${fechaHora.toLocaleString()} no puede marcarse como realizado porque aún no ha ocurrido.`,
       400
     );
   }

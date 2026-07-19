@@ -67,40 +67,53 @@ export const turnoSchema = z
     }
   });
 
-export const turnoCambioSchema = z
+export const turnoUpdateSchema = z
     .object({
-        fecha: z.string().regex(/^\d{2}-\d{2}-\d{4}$/, "El formato de la fecha debe ser DD-MM-AAAA."),
-        hora: z.string().regex(/^\d{2}:\d{2}$/, "El formato de la hora debe ser HH:MM."),
+        estado: z.enum(["CONFIRMADO", "REALIZADO", "CANCELADO", "RESERVADO"]).optional(),
+        fecha: z.string().regex(/^\d{2}-\d{2}-\d{4}$/, "El formato de la fecha debe ser DD-MM-AAAA.").optional(),
+        hora: z.string().regex(/^\d{2}:\d{2}$/, "El formato de la hora debe ser HH:MM.").optional(),
+        rol: z.enum(["PACIENTE", "MEDICO"]).optional(),
     })
     .superRefine((data, ctx) => {
-        const parseDateDDMMYYYY = (dateString) => {
-            const [day, month, year] = dateString.split("-").map(Number);
-            return new Date(year, month - 1, day);
-        };
+        // Solo hacemos la validación de tiempo si efectivamente nos mandan fecha y hora (Reprogramación)
+        if (data.fecha && data.hora) {
+            const parseDateDDMMYYYY = (dateString) => {
+                const [day, month, year] = dateString.split("-").map(Number);
+                return new Date(year, month - 1, day);
+            };
 
-        const inputDateOnly = parseDateDDMMYYYY(data.fecha);
-        inputDateOnly.setHours(0, 0, 0, 0);
+            const inputDateOnly = parseDateDDMMYYYY(data.fecha);
+            inputDateOnly.setHours(0, 0, 0, 0);
 
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
 
-        if (inputDateOnly < today) {
-            ctx.addIssue({
-                code: z.ZodIssueCode.custom,
-                message: "La nueva fecha del turno no puede ser anterior al día actual.",
-                path: ["fecha"],
-            });
-        } else {
-            const [day, month, year] = data.fecha.split("-").map(Number);
-            const [hours, minutes] = data.hora.split(":").map(Number);
-            const fechaHoraTurno = new Date(year, month - 1, day, hours, minutes);
-
-            if (fechaHoraTurno <= new Date()) {
+            if (inputDateOnly < today) {
                 ctx.addIssue({
                     code: z.ZodIssueCode.custom,
-                    message: "La nueva hora del turno no puede ser anterior al momento actual.",
-                    path: ["hora"],
+                    message: "La nueva fecha del turno no puede ser anterior al día actual.",
+                    path: ["fecha"],
                 });
+            } else {
+                const [day, month, year] = data.fecha.split("-").map(Number);
+                const [hours, minutes] = data.hora.split(":").map(Number);
+                const fechaHoraTurno = new Date(year, month - 1, day, hours, minutes);
+
+                if (fechaHoraTurno <= new Date()) {
+                    ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        message: "La nueva hora del turno no puede ser anterior al momento actual.",
+                        path: ["hora"],
+                    });
+                }
             }
+        } else if ((data.fecha && !data.hora) || (!data.fecha && data.hora)) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: "Para reprogramar debes enviar tanto la fecha como la hora.",
+                path: ["fecha"],
+            });
         }
     });
+
+export const turnoCambioSchema = turnoUpdateSchema;

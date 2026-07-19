@@ -158,6 +158,10 @@ class MedicoService {
     });
   }
 
+    async getMedicoByUsuario(usuario) {
+        return await this.medicoRepository.getMedicoByUsuario(usuario);
+    }
+
   static instance() {
     this._instance ||= new this();
 

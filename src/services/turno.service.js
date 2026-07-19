@@ -34,11 +34,9 @@ class TurnoService {
 
   createTurno(turnoData) {
     // Convertimos fecha + hora a Date real
-    const [dia, mes, anio] = turnoData.fecha.split("-");
+    const [dia, mes, anio] = turnoData.fecha.split("-").map(Number);
 
-    const fechaHoraReal = new Date(
-      `${anio}-${mes}-${dia}T${turnoData.hora}:00`,
-    );
+    const fechaHoraReal = new Date(Date.UTC(anio, mes - 1, dia, parseInt(turnoData.hora.split(":")[0]) + 3, parseInt(turnoData.hora.split(":")[1])));
 
     const turnoAProcesar = {
       ...turnoData,
@@ -62,7 +60,13 @@ class TurnoService {
         .then(([paciente, medico]) => {
           // Validaciones
           this._validarRequisitosMedico(medico, turnoAProcesar);
-
+          console.log("Fecha turno:", turnoAProcesar.fechaHora);
+          console.log("Disponibilidades medico:", medico.disponibilidades);
+          console.log("Dia:", turnoAProcesar.fechaHora.getDay());
+          console.log(
+            "Hora:",
+            turnoAProcesar.fechaHora.toTimeString().substring(0, 5)
+          );
           return medicoAvailable(medico, turnoAProcesar.fechaHora)
             .then(() =>
               this.turnoRepository.getAllTurnos({
@@ -139,36 +143,37 @@ class TurnoService {
     );
   }
 
-  _validarRequisitosMedico(medico, turno) {
-    const trabajaSede = medico.sedes?.some((s) => {
-      // sacamos el ObjectId de la propiedad correcta, se podria usar lean() en repository al traer medico
-      const sedePlana = s.toObject ? s.toObject() : s;
-      const idSede = sedePlana.id;
+    _validarRequisitosMedico(medico, turno) {
+        const trabajaSede = medico.sedes?.some((s) => {
+            const sedePlana = s.toObject ? s.toObject() : s;
+            const idSede = sedePlana.id;
+            return idSede && idSede.toString() === turno.sede;
+        });
 
-      // Validamos que exista y lo comparamos
-      return idSede && idSede.toString() === turno.sede;
-    });
+        if (!trabajaSede)
+            throw new MedicoNoBrindaServicioError(medico.matricula, turno.sede);
 
-    if (!trabajaSede)
-      throw new MedicoNoBrindaServicioError(medico.matricula, turno.sede);
+        // Validación de práctica (si el turno es para una práctica)
+        if (turno.practica) {
+            const tienePrac = medico.practicas?.some(
+                (p) => p.id.toString() === turno.practica,
+            );
+            if (!tienePrac)
+                throw new MedicoNoBrindaServicioError(medico.matricula, turno.practica);
+        }
 
-    if (turno.practica) {
-      const tienePrac = medico.practicas?.some(
-        (p) => p.id.toString() === turno.practica,
-      );
-      if (!tienePrac)
-        throw new MedicoNoBrindaServicioError(medico.matricula, turno.practica);
+        // Validación de especialidad (si el turno es para una especialidad)
+        if (turno.especialidad) {
+            const tieneEsp = medico.especialidades?.some(
+                (e) => e.id.toString() === turno.especialidad,
+            );
+            if (!tieneEsp)
+                throw new MedicoNoBrindaServicioError(
+                    medico.matricula,
+                    turno.especialidad,
+                );
+        }
     }
-
-    const tieneEsp = medico.especialidades?.some(
-      (e) => e.id.toString() === turno.especialidad,
-    );
-    if (!tieneEsp)
-      throw new MedicoNoBrindaServicioError(
-        medico.matricula,
-        turno.especialidad,
-      );
-  }
 
   getTurnos(page, limit, filtros) {
     return this.turnoRepository
@@ -218,18 +223,20 @@ class TurnoService {
           minute: "2-digit",
         });
 
-        // Notificar al paciente
-        return this.notificacionService
-          .createNotificacion({
-            destinatario: turnoActualizado.pacienteDni,
-
-            remitente: "sistema",
-
-            mensaje:
-              `Su turno para la fecha ${fechaFormateada} ` +
-              `ha sido confirmado.`,
+        // Buscar médico para poner su nombre en la notificación
+        return this.medicoService
+          .getMedicoByMatricula(turnoActualizado.medicoMatricula)
+          .catch(() => null)
+          .then((medico) => {
+            const nombreMedico = medico ? medico.nombre : turnoActualizado.medicoMatricula;
+            
+            // Notificar al paciente
+            return this.notificacionService.createNotificacion({
+              destinatario: turnoActualizado.pacienteDni,
+              remitente: "sistema",
+              mensaje: `Su turno con el/la Dr/a. ${nombreMedico} para la fecha ${fechaFormateada} ha sido confirmado.`,
+            });
           })
-
           .then(() => turnoActualizado.id);
       });
   }
@@ -258,31 +265,36 @@ class TurnoService {
           minute: "2-digit",
         });
 
+        // Buscar paciente y médico para poner sus nombres en las notificaciones
         return Promise.all([
-          // Notificar al médico
-          this.notificacionService.createNotificacion({
-            destinatario: canceledTurno.medicoMatricula,
+          this.pacienteService.getPacienteByDni(canceledTurno.pacienteDni).catch(() => null),
+          this.medicoService.getMedicoByMatricula(canceledTurno.medicoMatricula).catch(() => null)
+        ]).then(([paciente, medico]) => {
+          const nombrePaciente = paciente ? paciente.nombre : `DNI ${canceledTurno.pacienteDni}`;
+          const nombreMedico = medico ? medico.nombre : canceledTurno.medicoMatricula;
 
-            remitente: "sistema",
+          return Promise.all([
+            // Notificar al médico
+            this.notificacionService.createNotificacion({
+              destinatario: canceledTurno.medicoMatricula,
+              remitente: "sistema",
+              mensaje:
+                `El turno del/la paciente ${nombrePaciente} ` +
+                `asignado para la fecha ${fechaFormateada} ` +
+                `ha sido cancelado.`,
+            }),
 
-            mensaje:
-              `El turno del paciente con DNI ${canceledTurno.pacienteDni} ` +
-              `asignado para la fecha ${fechaFormateada} ` +
-              `ha sido cancelado.`,
-          }),
-
-          // Notificar al paciente
-          this.notificacionService.createNotificacion({
-            destinatario: canceledTurno.pacienteDni,
-
-            remitente: "sistema",
-
-            mensaje:
-              `Su turno con el médico ${canceledTurno.medicoMatricula} ` +
-              `asignado para la fecha ${fechaFormateada} ` +
-              `ha sido cancelado.`,
-          }),
-        ]).then(() => {
+            // Notificar al paciente
+            this.notificacionService.createNotificacion({
+              destinatario: canceledTurno.pacienteDni,
+              remitente: "sistema",
+              mensaje:
+                `Su turno con el/la Dr/a. ${nombreMedico} ` +
+                `asignado para la fecha ${fechaFormateada} ` +
+                `ha sido cancelado.`,
+            }),
+          ]);
+        }).then(() => {
           cancelarRecordatorioTurno(canceledTurno.id);
           return canceledTurno.id;
         });
@@ -307,10 +319,10 @@ class TurnoService {
       .then((turnoActualizado) => turnoActualizado.id);
   }
 
-  cambiarHorarioTurno(id, nuevaFecha, nuevaHora) {
+  cambiarHorarioTurno(id, nuevaFecha, nuevaHora, rol) {
     const [day, month, year] = nuevaFecha.split("-").map(Number);
     const [hours, minutes] = nuevaHora.split(":").map(Number);
-    const nuevaFechaHoraTurno = new Date(year, month - 1, day, hours, minutes);
+    const nuevaFechaHoraTurno = new Date(Date.UTC(year, month - 1, day, hours + 3, minutes));
 
     return this.turnoRepository
       .getTurnoById(id)
@@ -359,36 +371,58 @@ class TurnoService {
       })
       .then(() => {
         // Si pasamos todas las validaciones, actualizamos el turno
-        return this.turnoRepository.updateTurnoById(id, {
+        const updateData = {
           fechaHora: nuevaFechaHoraTurno,
-        });
+        };
+
+        if (rol === "PACIENTE") {
+          updateData.estado = "RESERVADO";
+        } else if (rol === "MEDICO") {
+          updateData.estado = "CONFIRMADO";
+        }
+
+        return this.turnoRepository.updateTurnoById(id, updateData);
       })
       .then((turnoActualizado) => {
-        return Promise.all([
-          this.notificacionService.createNotificacion({
-            destinatario: turnoActualizado.medicoMatricula,
-            remitente: "sistema",
-            mensaje: `El turno fue reprogramado para el ${turnoActualizado.fechaHora.toLocaleDateString("es-AR")} a las ${turnoActualizado.fechaHora.toLocaleTimeString(
-              "es-AR",
-              {
-                hour: "2-digit",
-                minute: "2-digit",
-              },
-            )}.`,
-          }),
+        const fechaFormateada = turnoActualizado.fechaHora.toLocaleDateString("es-AR");
+        const horaFormateada = turnoActualizado.fechaHora.toLocaleTimeString("es-AR", {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
 
-          this.notificacionService.createNotificacion({
-            destinatario: turnoActualizado.pacienteDni,
-            remitente: "sistema",
-            mensaje: `Tu turno fue reprogramado para el ${turnoActualizado.fechaHora.toLocaleDateString("es-AR")} a las ${turnoActualizado.fechaHora.toLocaleTimeString(
-              "es-AR",
-              {
-                hour: "2-digit",
-                minute: "2-digit",
-              },
-            )}.`,
-          }),
-        ]).then(() => {
+        // Buscar paciente y médico para poner sus nombres en las notificaciones
+        return Promise.all([
+          this.pacienteService.getPacienteByDni(turnoActualizado.pacienteDni).catch(() => null),
+          this.medicoService.getMedicoByMatricula(turnoActualizado.medicoMatricula).catch(() => null)
+        ]).then(([paciente, medico]) => {
+          const nombrePaciente = paciente ? paciente.nombre : `DNI ${turnoActualizado.pacienteDni}`;
+          const nombreMedico = medico ? medico.nombre : turnoActualizado.medicoMatricula;
+
+          let msgMedico = `El turno de ${nombrePaciente} fue reprogramado para el ${fechaFormateada} a las ${horaFormateada}.`;
+          let msgPaciente = `Tu turno con el/la Dr/a. ${nombreMedico} fue reprogramado para el ${fechaFormateada} a las ${horaFormateada}.`;
+
+          if (rol === "PACIENTE") {
+            msgMedico = `El/la paciente ${nombrePaciente} reprogramó su turno para el ${fechaFormateada} a las ${horaFormateada}. Requiere confirmación.`;
+            msgPaciente = `Reprogramaste tu turno con el/la Dr/a. ${nombreMedico} para el ${fechaFormateada} a las ${horaFormateada}. Queda a la espera de confirmación.`;
+          } else if (rol === "MEDICO") {
+            msgMedico = `Reprogramaste el turno de ${nombrePaciente} para el ${fechaFormateada} a las ${horaFormateada}.`;
+            msgPaciente = `El/la Dr/a. ${nombreMedico} reprogramó tu turno para el ${fechaFormateada} a las ${horaFormateada}.`;
+          }
+
+          return Promise.all([
+            this.notificacionService.createNotificacion({
+              destinatario: turnoActualizado.medicoMatricula,
+              remitente: "sistema",
+              mensaje: msgMedico,
+            }),
+
+            this.notificacionService.createNotificacion({
+              destinatario: turnoActualizado.pacienteDni,
+              remitente: "sistema",
+              mensaje: msgPaciente,
+            }),
+          ]);
+        }).then(() => {
           cancelarRecordatorioTurno(turnoActualizado.id); // Eliminamos la alarma vieja
           programarRecordatorioTurno(turnoActualizado); // Seteamos la alarma nueva
           return turnoActualizado.id;
@@ -396,225 +430,143 @@ class TurnoService {
       });
   }
 
-  buscarTurnosDisponibles(filtros) {
-    const {
-      pacienteDni,
-      medicoMatricula,
-      especialidad,
-      practica,
-      sede,
-      fechaDesde,
-      fechaHasta,
-    } = filtros;
+    async buscarTurnosDisponibles(filtros) {
+        const { pacienteDni, medicoMatricula, especialidad, practica, sede, fechaDesde, fechaHasta, sortBy = "fecha", order = "asc", page = 1, limit = 10 } = filtros;
 
-    if (!pacienteDni) {
-      return Promise.reject(
-        new TurnoError(
-          "El DNI del paciente es obligatorio para calcular las coberturas.",
-          400,
-        ),
-      );
-    }
+        if (!pacienteDni) {
+            throw new TurnoError("El DNI del paciente es obligatorio para calcular las coberturas.", 400);
+        }
 
-    const coberturaService = CoberturaService.instance();
+        const coberturaService = CoberturaService.instance();
 
-    return this.pacienteService
-      .getPacienteByDni(pacienteDni)
-      .then((paciente) => {
-        // Le pasamos un limit alto y sacamos el array de "resultadoMedicos.data"
-        return this.medicoService
-          .getMedicos({ limit: 1000 })
-          .then((resultadoMedicos) => {
-            let medicosFiltrados = resultadoMedicos.data;
+        // 1. Obtenemos el paciente
+        const paciente = await this.pacienteService.getPacienteByDni(pacienteDni);
 
-            if (medicoMatricula)
-              medicosFiltrados = medicosFiltrados.filter(
-                (m) => m.matricula === medicoMatricula,
-              );
-            if (especialidad)
-              medicosFiltrados = medicosFiltrados.filter(
-                (m) =>
-                  m.especialidades &&
-                  m.especialidades.some(
-                    (e) =>
-                      e.nombre.toLowerCase() === especialidad.toLowerCase(),
-                  ),
-              );
-            if (practica)
-              medicosFiltrados = medicosFiltrados.filter(
-                (m) =>
-                  m.practicas &&
-                  m.practicas.some(
-                    (p) => p.nombre.toLowerCase() === practica.toLowerCase(),
-                  ),
-              );
-            if (sede)
-              medicosFiltrados = medicosFiltrados.filter(
-                (m) =>
-                  m.sedes &&
-                  m.sedes.some(
-                    (s) => s.nombre.toLowerCase() === sede.toLowerCase(),
-                  ),
-              );
+        // 2. Alta Cohesión: Delegamos la obtención de médicos al servicio correspondiente.
+        // Traemos a los médicos. Idealmente los filtros de texto (especialidad) deberíamos pasarlos al repo,
+        // pero como el repo actual busca por ID de especialidad, haremos un filtro mixto para no romper tu arquitectura actual.
+        const resultadoMedicos = await this.medicoService.getMedicos({ limit: 100, matricula: medicoMatricula });
+        let medicosFiltrados = resultadoMedicos.data;
 
-            return { paciente, medicosFiltrados };
-          });
-      })
-      .then(({ paciente, medicosFiltrados }) => {
-        // TODO: Refactorizar paginación al migrar a MongoDB.
-        // Se usa un limit alto (10000) temporalmente para traer toda la colección en memoria y poder cruzar los datos.
-        return this.turnoRepository
-          .getAllTurnos({}, 1, 10000)
-          .then((resultadoTurnos) => {
-            const turnosOcupados = resultadoTurnos.data; // Extraemos el array del objeto paginado
-            let turnosDisponibles = [];
+        if (especialidad) {
+            medicosFiltrados = medicosFiltrados.filter(m => m.especialidades?.some(e => e.nombre.toLowerCase() === especialidad.toLowerCase()));
+        }
+        if (practica) {
+            medicosFiltrados = medicosFiltrados.filter(m => m.practicas?.some(p => p.nombre.toLowerCase() === practica.toLowerCase()));
+        }
+        if (sede) {
+            medicosFiltrados = medicosFiltrados.filter(m => m.sedes?.some(s => s.nombre.toLowerCase() === sede.toLowerCase()));
+        }
 
-            const desde = fechaDesde ? new Date(fechaDesde) : new Date();
-            const hasta = fechaHasta
-              ? new Date(fechaHasta)
-              : new Date(new Date().setDate(new Date().getDate() + 15));
-            const diasSemana = [
-              "Domingo",
-              "Lunes",
-              "Martes",
-              "Miércoles",
-              "Jueves",
-              "Viernes",
-              "Sábado",
-            ];
+        // 3. Bajo Acoplamiento: Le pedimos a la BD SOLAMENTE los turnos en el rango de fechas solicitado.
+        // Evitamos traer 10.000 registros innecesarios a la memoria.
+        const desde = fechaDesde ? new Date(fechaDesde) : new Date();
+        const hasta = fechaHasta ? new Date(fechaHasta) : new Date(new Date().setDate(new Date().getDate() + 15));
 
-            medicosFiltrados.forEach((medico) => {
-              const duracionMins = medico.calcularDuracionTurno();
+        const resultadoTurnos = await this.turnoRepository.getAllTurnos({
+            fechaDesde: desde.toISOString(),
+            fechaHasta: hasta.toISOString()
+        }, 1, 1000); // Traemos un límite prudente, pero ya acotado por fecha.
 
-              let servicioBuscado = null;
-              if (especialidad)
-                servicioBuscado = medico.especialidades.find(
-                  (e) => e.nombre.toLowerCase() === especialidad.toLowerCase(),
-                );
-              else if (practica)
-                servicioBuscado = medico.practicas.find(
-                  (p) => p.nombre.toLowerCase() === practica.toLowerCase(),
-                );
-              else
-                servicioBuscado =
-                  medico.especialidades[0] || medico.practicas[0];
+        const turnosOcupados = resultadoTurnos.data;
+        const diasSemana = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+        let turnosDisponibles = [];
 
-              const costoBase = servicioBuscado
-                ? servicioBuscado.costo || 15000
-                : 15000;
+        // 4. Generación de los slots disponibles
+        for (const medico of medicosFiltrados) {
+            const duracionMins = medico.calcularDuracionTurno();
 
-              let nombreOS = null;
-              if (paciente.obraSocial) {
-                if (typeof paciente.obraSocial === "string") {
-                  nombreOS = paciente.obraSocial; // Por si viene como texto plano
-                } else if (paciente.obraSocial.nombre) {
-                  nombreOS = paciente.obraSocial.nombre; // Por si viene como objeto estructurado
-                }
-              }
-              const infoCobertura = coberturaService.calcularCobertura(
-                nombreOS,
-                paciente.plan,
-                costoBase,
-              );
+            const servicioBuscado = especialidad ? medico.especialidades.find(e => e.nombre.toLowerCase() === especialidad.toLowerCase()) :
+                practica ? medico.practicas.find(p => p.nombre.toLowerCase() === practica.toLowerCase()) :
+                    (medico.especialidades[0] || medico.practicas[0]);
 
-              for (
-                let d = new Date(desde);
-                d <= hasta;
-                d.setDate(d.getDate() + 1)
-              ) {
+            const costoBase = servicioBuscado?.costo || 15000;
+            const nombreOS = typeof paciente.obraSocial === "string" ? paciente.obraSocial : paciente.obraSocial?.nombre;
+
+            const infoCobertura = coberturaService.calcularCobertura(nombreOS, paciente.plan, costoBase);
+
+            for (let d = new Date(desde); d <= hasta; d.setDate(d.getDate() + 1)) {
                 const nombreDia = diasSemana[d.getDay()];
-                const disponibilidadesDelDia = medico.disponibilidades.filter(
-                  (disp) => disp.dia === nombreDia,
-                );
+                const disponibilidadesDelDia = medico.disponibilidades.filter(disp => disp.dia === nombreDia);
 
-                disponibilidadesDelDia.forEach((disp) => {
+                for (const disp of disponibilidadesDelDia) {
                   const [hInicio, mInicio] = disp.inicio.split(":").map(Number);
                   const [hFin, mFin] = disp.fin.split(":").map(Number);
 
-                  let horaActual = new Date(d);
-                  horaActual.setHours(hInicio, mInicio, 0, 0);
+                  let horaActual = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), hInicio + 3, mInicio));
 
-                  const horaFinal = new Date(d);
-                  horaFinal.setHours(hFin, mFin, 0, 0);
+                  const horaFinal = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), hFin + 3, mFin));
 
-                  while (horaActual < horaFinal) {
-                    const estaOcupado = turnosOcupados.some(
-                      (t) =>
-                        t.medicoMatricula === medico.matricula &&
-                        t.fechaHora.getTime() === horaActual.getTime() &&
-                        t.estado !== "CANCELADO",
-                    );
+                    while (horaActual < horaFinal) {
+                        const estaOcupado = turnosOcupados.some(t =>
+                            t.medicoMatricula === medico.matricula &&
+                            t.fechaHora.getTime() === horaActual.getTime() &&
+                            t.estado !== "CANCELADO"
+                        );
 
-                    if (!estaOcupado && horaActual > new Date()) {
-                      turnosDisponibles.push({
-                        medico: medico.nombre,
-                        matricula: medico.matricula,
-                        especialidad: servicioBuscado
-                          ? servicioBuscado.nombre
-                          : "Consulta",
-                        sede:
-                          sede ||
-                          (medico.sedes.length > 0
-                            ? medico.sedes[0].nombre
-                            : "-"),
-                        fecha: horaActual.toLocaleDateString("es-AR"),
-                        hora: horaActual.toLocaleTimeString("es-AR", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        }),
-                        nivelCobertura: infoCobertura.nivelCobertura,
-                        costoEstimado: infoCobertura.montoAbonar,
-                        _fechaOriginal: new Date(horaActual),
-                      });
+                        if (!estaOcupado && horaActual > new Date()) {
+                          const sedeSeleccionada = medico.sedes.length > 0 ? medico.sedes[0] : null;
+                          console.log({
+    medico: medico.matricula,
+    dispInicio: disp.inicio,
+    dispFin: disp.fin,
+    horaActual: horaActual.toString(),
+    horaMostrar: horaActual.toLocaleTimeString("es-AR", {
+        hour: "2-digit",
+        minute: "2-digit"
+    })
+});
+
+console.log(
+    "horaActual real:",
+    horaActual.getHours() + ":" + horaActual.getMinutes()
+);
+                            turnosDisponibles.push({
+                                medico: medico.nombre,
+                                matricula: medico.matricula,
+                                especialidad: servicioBuscado ? servicioBuscado.nombre : "Consulta",
+                                sede: sedeSeleccionada ? sedeSeleccionada.nombre : "-",
+                                especialidadId: servicioBuscado?.id?.toString(),
+                                practicaId: practica ? servicioBuscado?.id?.toString() : null,
+                                sedeId: sedeSeleccionada?.id?.toString(),
+                                fecha: horaActual.toLocaleDateString("es-AR"),
+                                hora: horaActual.toLocaleTimeString("es-AR", {hour: "2-digit", minute: "2-digit"}),
+                                nivelCobertura: infoCobertura.nivelCobertura,
+                                costoEstimado: infoCobertura.montoAbonar,
+                                _fechaOriginal: new Date(horaActual),
+                            });
+                        }
+                        horaActual = new Date(horaActual.getTime() + duracionMins * 60000);
                     }
-                    horaActual = new Date(
-                      horaActual.getTime() + duracionMins * 60000,
-                    );
-                  }
-                });
-              }
-            });
+                }
+            }
+        }
 
-            const sortBy = filtros.sortBy || "fecha";
-            const order = filtros.order || "asc";
+        // 5. Ordenamiento y Paginación final
+        turnosDisponibles.sort((a, b) => {
+            if (sortBy === "costo") {
+                return order === "asc" ? a.costoEstimado - b.costoEstimado : b.costoEstimado - a.costoEstimado;
+            }
+            return order === "asc" ? a._fechaOriginal - b._fechaOriginal : b._fechaOriginal - a._fechaOriginal;
+        });
 
-            turnosDisponibles.sort((a, b) => {
-              if (sortBy === "costo") {
-                return order === "asc"
-                  ? a.costoEstimado - b.costoEstimado
-                  : b.costoEstimado - a.costoEstimado;
-              } else {
-                return order === "asc"
-                  ? a._fechaOriginal - b._fechaOriginal
-                  : b._fechaOriginal - a._fechaOriginal;
-              }
-            });
+        turnosDisponibles.forEach(t => delete t._fechaOriginal);
 
-            turnosDisponibles.forEach((t) => delete t._fechaOriginal);
+        const numPage = parseInt(page);
+        const numLimit = parseInt(limit);
+        const startIndex = (numPage - 1) * numLimit;
+        const turnosPaginados = turnosDisponibles.slice(startIndex, startIndex + numLimit);
 
-            // --- PAGINACIÓN DEL RESULTADO FINAL ---
-            const page = parseInt(filtros.page) || 1;
-            const limit = parseInt(filtros.limit) || 10;
-            const startIndex = (page - 1) * limit;
-            const endIndex = page * limit;
-
-            const turnosPaginados = turnosDisponibles.slice(
-              startIndex,
-              endIndex,
-            );
-
-            return {
-              data: turnosPaginados,
-              meta: {
+        return {
+            data: turnosPaginados,
+            meta: {
                 totalItems: turnosDisponibles.length,
-                itemsPerPage: limit,
-                currentPage: page,
-                totalPages: Math.ceil(turnosDisponibles.length / limit),
-              },
-            };
-          });
-      });
-  }
+                itemsPerPage: numLimit,
+                currentPage: numPage,
+                totalPages: Math.ceil(turnosDisponibles.length / numLimit),
+            },
+        };
+    }
 
   static instance() {
     this._instance ||= new this();

@@ -117,6 +117,10 @@ class PacienteRepository {
         );
     }
 
+    async getPacienteByUsuario(usuario) {
+        return await PacienteModel.findOne({ usuario, deleted: false });
+    }
+
     static instance() {
         this._instance ||= new this();
         return this._instance;

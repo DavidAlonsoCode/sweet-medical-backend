@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 
 const pacienteSchema = new mongoose.Schema({
     usuario: { type: String, required: true },
+    password: { type: String, required: true }, // <-- Agregado en texto plano
     dni: { type: String, required: true, unique: true },
     nombre: { type: String, required: true },
     obraSocial: {
