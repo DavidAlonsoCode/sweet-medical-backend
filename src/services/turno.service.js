@@ -34,11 +34,9 @@ class TurnoService {
 
   createTurno(turnoData) {
     // Convertimos fecha + hora a Date real
-    const [dia, mes, anio] = turnoData.fecha.split("-");
+    const [dia, mes, anio] = turnoData.fecha.split("-").map(Number);
 
-    const fechaHoraReal = new Date(
-      `${anio}-${mes}-${dia}T${turnoData.hora}:00`,
-    );
+    const fechaHoraReal = new Date(Date.UTC(anio, mes - 1, dia, parseInt(turnoData.hora.split(":")[0]) + 3, parseInt(turnoData.hora.split(":")[1])));
 
     const turnoAProcesar = {
       ...turnoData,
@@ -324,7 +322,7 @@ class TurnoService {
   cambiarHorarioTurno(id, nuevaFecha, nuevaHora, rol) {
     const [day, month, year] = nuevaFecha.split("-").map(Number);
     const [hours, minutes] = nuevaHora.split(":").map(Number);
-    const nuevaFechaHoraTurno = new Date(year, month - 1, day, hours, minutes);
+    const nuevaFechaHoraTurno = new Date(Date.UTC(year, month - 1, day, hours + 3, minutes));
 
     return this.turnoRepository
       .getTurnoById(id)
@@ -492,14 +490,12 @@ class TurnoService {
                 const disponibilidadesDelDia = medico.disponibilidades.filter(disp => disp.dia === nombreDia);
 
                 for (const disp of disponibilidadesDelDia) {
-                    const [hInicio, mInicio] = disp.inicio.split(":").map(Number);
-                    const [hFin, mFin] = disp.fin.split(":").map(Number);
+                  const [hInicio, mInicio] = disp.inicio.split(":").map(Number);
+                  const [hFin, mFin] = disp.fin.split(":").map(Number);
 
-                    let horaActual = new Date(d);
-                    horaActual.setHours(hInicio, mInicio, 0, 0);
+                  let horaActual = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), hInicio + 3, mInicio));
 
-                    const horaFinal = new Date(d);
-                    horaFinal.setHours(hFin, mFin, 0, 0);
+                  const horaFinal = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), hFin + 3, mFin));
 
                     while (horaActual < horaFinal) {
                         const estaOcupado = turnosOcupados.some(t =>
